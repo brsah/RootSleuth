@@ -1,0 +1,10 @@
+[
+  {
+    "id": "c1",
+    "kind": "config",
+    "service": "fraud-detection",
+    "at": "2026-12-24T22:19:07+00:00",
+    "version": "",
+    "description": "Raised log retention to 14 days"
+  }
+]

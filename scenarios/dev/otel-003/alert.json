@@ -1,0 +1,7 @@
+{
+  "title": "High error rate on shipping",
+  "service": "shipping",
+  "description": "",
+  "severity": "critical",
+  "starts_at": "2026-12-24T22:28:07.336549+00:00"
+}

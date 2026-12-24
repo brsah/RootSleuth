@@ -15,6 +15,7 @@ from copilot.state import TimeWindow
 
 INDEX = "otel-logs-*"
 TIME_FIELD = "observedTimestamp"
+SERVICE_FIELD = "resource.service.name.keyword"
 # OpenSearch returns at most 10,000 rows, so take a random sample. Sampling evenly over time keeps
 # the incident and baseline counts comparable.
 SAMPLE_PROBLEMS = 10_000
@@ -31,8 +32,11 @@ def fetch_logs(
     own = client or httpx.Client(base_url=settings.opensearch_url, timeout=30)
     try:
         routine = {"terms": {"severity.text.keyword": ROUTINE_LEVELS}}
-        rows = _search(own, window, SAMPLE_PROBLEMS, {"must_not": [routine]})
-        rows += _search(own, window, SAMPLE_ROUTINE, {"filter": [routine]})
+        # Other containers write most of the logs and would use up the sample.
+        ours = {"terms": {SERVICE_FIELD: list(services)}}
+        problems = {"filter": [ours], "must_not": [routine]}
+        rows = _search(own, window, SAMPLE_PROBLEMS, problems)
+        rows += _search(own, window, SAMPLE_ROUTINE, {"filter": [ours, routine]})
     finally:
         if client is None:
             own.close()
@@ -59,6 +63,8 @@ def _search(
                 "function_score": {
                     "query": {"bool": clauses},
                     "random_score": {"seed": 7, "field": "_seq_no"},
+                    # A query of filters scores 0. Multiplying by it would return the oldest rows.
+                    "boost_mode": "replace",
                 }
             },
         },

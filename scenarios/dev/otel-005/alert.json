@@ -1,0 +1,7 @@
+{
+  "title": "High error rate on product-catalog",
+  "service": "product-catalog",
+  "description": "",
+  "severity": "critical",
+  "starts_at": "2026-12-24T22:28:07.189988+00:00"
+}

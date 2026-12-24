@@ -27,12 +27,12 @@ flowchart LR
 
 **There are no real LLM results yet.** Run `make eval` to produce them.
 
-The 50 scenarios in `scenarios/` are **simulated** (`syn-`). They are made by `evals/synthetic.py`, not recorded from real failures, so don't present scores on them as real-world accuracy. Two simple rules without an LLM give the score to beat:
+`scenarios/` has 55 incidents. 50 are **simulated** (`syn-`), made by `evals/synthetic.py`. 5 are **recorded** (`otel-`): a failure was caused on purpose in a running OpenTelemetry Demo shop and its real metrics, logs and traces were saved. Five are too few to measure real-world accuracy, so don't present these scores as that. Two simple rules without an LLM give the score to beat:
 
-| Rule | Dev top-1 (35) | Holdout top-1 (15) |
+| Rule | Dev top-1 (40) | Holdout top-1 (15) |
 |---|---|---|
-| Blame the service in the alert | 31% (19% to 48%) | 7% (1% to 30%) |
-| Blame the latest change | 17% (8% to 33%) | 20% (7% to 45%) |
+| Blame the service in the alert | 32% (20% to 48%) | 7% (1% to 30%) |
+| Blame the latest change | 22% (12% to 38%) | 20% (7% to 45%) |
 
 Ranges are 95% confidence intervals.
 
@@ -59,7 +59,7 @@ Open <http://localhost:8501>, sign in, choose an alert and select **Investigate*
 | Yours | Read, add alerts, investigate, accept or reject reports | `make user NAME=asha` |
 | `demo` | Read alerts and finished reports only | `DEMO_PASSWORD` in `.env`; visitors sign in with one click on **Use demo login** |
 
-The API checks every request, not only the page. Every alert is saved with a number such as `AL-1001`. `make seed` adds the 50 simulated ones.
+The API checks every request, not only the page. Every alert is saved with a number such as `AL-1001`. `make seed` adds the 55 in `scenarios/`.
 
 ### Pages
 

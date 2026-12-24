@@ -195,3 +195,10 @@ def test_fetch_logs_filters_unknown_services_and_leaks(window: TimeWindow) -> No
     assert [line.body for line in lines] == ["Charge failed"]
     period = requests[0]["query"]["function_score"]["query"]["bool"]["filter"][0]["range"]
     assert period["observedTimestamp"]["gte"] == window.baseline_start.isoformat()
+    assert len(requests) == 2
+    for request in requests:
+        score = request["query"]["function_score"]
+        assert score["boost_mode"] == "replace"
+        assert {"terms": {"resource.service.name.keyword": ["payment"]}} in score["query"]["bool"][
+            "filter"
+        ]
