@@ -1,0 +1,10 @@
+[
+  {
+    "id": "c1",
+    "kind": "deployment",
+    "service": "quote",
+    "at": "2026-12-24T22:02:07+00:00",
+    "version": "v2026.12.24-2202",
+    "description": "Dependency updates, no functional change"
+  }
+]

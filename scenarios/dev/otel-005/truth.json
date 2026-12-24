@@ -1,0 +1,5 @@
+{
+  "service": "astronomy-db",
+  "fault_type": "connection_pool_exhaustion",
+  "explanation": "astronomy-db has no free connections left for the application."
+}

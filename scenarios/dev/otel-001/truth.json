@@ -1,0 +1,5 @@
+{
+  "service": "payment",
+  "fault_type": "bad_deployment",
+  "explanation": "A new release of payment fails requests."
+}

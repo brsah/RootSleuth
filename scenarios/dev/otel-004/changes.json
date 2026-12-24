@@ -1,0 +1,18 @@
+[
+  {
+    "id": "c1",
+    "kind": "deployment",
+    "service": "quote",
+    "at": "2026-12-24T22:17:07+00:00",
+    "version": "v2026.12.24-2217",
+    "description": "Dependency updates, no functional change"
+  },
+  {
+    "id": "c2",
+    "kind": "config",
+    "service": "checkout",
+    "at": "2026-12-24T22:20:16+00:00",
+    "version": "",
+    "description": "Changed the upstream endpoint"
+  }
+]

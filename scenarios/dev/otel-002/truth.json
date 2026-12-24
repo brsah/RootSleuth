@@ -1,0 +1,5 @@
+{
+  "service": "email",
+  "fault_type": "memory_leak",
+  "explanation": "email keeps memory for every message until it runs out."
+}

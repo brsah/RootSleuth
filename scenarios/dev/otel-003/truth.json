@@ -1,0 +1,5 @@
+{
+  "service": "shipping",
+  "fault_type": "misconfiguration",
+  "explanation": "QUOTE_ADDR on shipping points to an address that does not exist."
+}
