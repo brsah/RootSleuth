@@ -1,0 +1,23 @@
+{
+  "system": "otel-demo",
+  "services": [
+    {"name": "frontend", "team": "web", "description": "Web shop pages and API gateway", "depends_on": ["ad", "cart", "checkout", "currency", "product-catalog", "recommendation", "shipping"]},
+    {"name": "checkout", "team": "orders", "description": "Places orders", "depends_on": ["cart", "currency", "email", "payment", "product-catalog", "shipping", "kafka"]},
+    {"name": "cart", "team": "orders", "description": "Shopping carts", "depends_on": ["valkey-cart"]},
+    {"name": "payment", "team": "payments", "description": "Charges credit cards"},
+    {"name": "product-catalog", "team": "catalog", "description": "Product data", "depends_on": ["astronomy-db"]},
+    {"name": "recommendation", "team": "catalog", "description": "Suggests products", "depends_on": ["product-catalog"]},
+    {"name": "ad", "team": "web", "description": "Serves adverts"},
+    {"name": "currency", "team": "payments", "description": "Converts currencies"},
+    {"name": "shipping", "team": "logistics", "description": "Shipping cost and tracking", "depends_on": ["quote"]},
+    {"name": "quote", "team": "logistics", "description": "Calculates shipping quotes"},
+    {"name": "email", "team": "orders", "description": "Sends order confirmations"},
+    {"name": "accounting", "team": "finance", "description": "Records orders from the queue", "depends_on": ["kafka", "astronomy-db"]},
+    {"name": "fraud-detection", "team": "finance", "description": "Checks orders from the queue", "depends_on": ["kafka"]}
+  ],
+  "databases": [
+    {"name": "astronomy-db", "description": "PostgreSQL with products and orders"},
+    {"name": "valkey-cart", "description": "In-memory store for carts"},
+    {"name": "kafka", "description": "Order event queue"}
+  ]
+}

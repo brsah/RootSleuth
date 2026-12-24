@@ -1,0 +1,17 @@
+# Adds access to a running OpenTelemetry Demo on the same machine: `make up-live`.
+x-live: &live
+  environment:
+    PROMETHEUS_URL: http://prometheus:9090
+    JAEGER_URL: http://jaeger:16686/jaeger/ui
+    OPENSEARCH_URL: http://opensearch:9200
+    CHANGES_FILE: /app/deploy/faults/changes.json
+  networks: [default, demo]
+
+services:
+  api:
+    <<: *live
+
+networks:
+  demo:
+    name: opentelemetry-demo
+    external: true

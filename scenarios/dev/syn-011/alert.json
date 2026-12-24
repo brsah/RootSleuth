@@ -1,0 +1,7 @@
+{
+  "title": "High latency on payment",
+  "service": "payment",
+  "description": "Requests to payment are slow and some fail.",
+  "severity": "critical",
+  "starts_at": "2026-10-16T12:42:00+00:00"
+}

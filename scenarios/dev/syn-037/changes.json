@@ -1,0 +1,26 @@
+[
+  {
+    "id": "c1",
+    "kind": "deployment",
+    "service": "checkout",
+    "at": "2026-10-04T09:40:06+00:00",
+    "version": "v1.24.2",
+    "description": "Dependency updates, no functional change"
+  },
+  {
+    "id": "c2",
+    "kind": "config",
+    "service": "product-catalog",
+    "at": "2026-10-04T09:44:24+00:00",
+    "version": "",
+    "description": "Cleaned up environment settings"
+  },
+  {
+    "id": "c3",
+    "kind": "deployment",
+    "service": "quote",
+    "at": "2026-10-04T09:53:39+00:00",
+    "version": "v1.20.9",
+    "description": "Improved log messages"
+  }
+]

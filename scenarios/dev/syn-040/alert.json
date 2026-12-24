@@ -1,0 +1,7 @@
+{
+  "title": "High latency on checkout",
+  "service": "checkout",
+  "description": "checkout p95 latency is well above its normal range.",
+  "severity": "critical",
+  "starts_at": "2026-10-11T05:35:00+00:00"
+}

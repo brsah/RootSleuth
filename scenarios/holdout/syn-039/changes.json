@@ -1,0 +1,26 @@
+[
+  {
+    "id": "c1",
+    "kind": "config",
+    "service": "quote",
+    "at": "2026-09-06T17:28:31+00:00",
+    "version": "",
+    "description": "Adjusted dashboard labels"
+  },
+  {
+    "id": "c2",
+    "kind": "config",
+    "service": "shipping",
+    "at": "2026-09-06T17:40:40+00:00",
+    "version": "",
+    "description": "Raised log retention to 14 days"
+  },
+  {
+    "id": "c3",
+    "kind": "config",
+    "service": "currency",
+    "at": "2026-09-06T17:45:11+00:00",
+    "version": "",
+    "description": "Raised log retention to 14 days"
+  }
+]

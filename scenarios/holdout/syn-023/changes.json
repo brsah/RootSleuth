@@ -1,0 +1,10 @@
+[
+  {
+    "id": "c1",
+    "kind": "deployment",
+    "service": "checkout",
+    "at": "2026-10-14T15:20:43+00:00",
+    "version": "v1.34.9",
+    "description": "Improved log messages"
+  }
+]

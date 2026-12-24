@@ -1,0 +1,26 @@
+[
+  {
+    "id": "c1",
+    "kind": "config",
+    "service": "payment",
+    "at": "2026-11-16T04:00:07+00:00",
+    "version": "",
+    "description": "Raised log retention to 14 days"
+  },
+  {
+    "id": "c2",
+    "kind": "deployment",
+    "service": "product-catalog",
+    "at": "2026-11-16T04:17:46+00:00",
+    "version": "v1.31.2",
+    "description": "Dependency updates, no functional change"
+  },
+  {
+    "id": "c3",
+    "kind": "deployment",
+    "service": "frontend",
+    "at": "2026-11-16T04:26:59+00:00",
+    "version": "v1.7.3",
+    "description": "Improved log messages"
+  }
+]

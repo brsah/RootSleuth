@@ -1,0 +1,7 @@
+{
+  "title": "High error rate on cart",
+  "service": "cart",
+  "description": "The share of failed requests on cart is well above normal.",
+  "severity": "critical",
+  "starts_at": "2026-11-03T03:14:00+00:00"
+}

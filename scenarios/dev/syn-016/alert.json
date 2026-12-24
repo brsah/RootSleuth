@@ -1,0 +1,7 @@
+{
+  "title": "High error rate on recommendation",
+  "service": "recommendation",
+  "description": "The share of failed requests on recommendation is well above normal.",
+  "severity": "critical",
+  "starts_at": "2026-10-01T11:02:00+00:00"
+}

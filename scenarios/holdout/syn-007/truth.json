@@ -1,0 +1,5 @@
+{
+  "service": "currency",
+  "fault_type": "misconfiguration",
+  "explanation": "A configuration change broke currency: Cleaned up environment settings."
+}

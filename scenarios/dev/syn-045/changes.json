@@ -1,0 +1,26 @@
+[
+  {
+    "id": "c1",
+    "kind": "deployment",
+    "service": "ad",
+    "at": "2026-11-26T09:08:14+00:00",
+    "version": "v1.23.2",
+    "description": "Dependency updates, no functional change"
+  },
+  {
+    "id": "c2",
+    "kind": "config",
+    "service": "checkout",
+    "at": "2026-11-26T09:17:16+00:00",
+    "version": "",
+    "description": "Adjusted dashboard labels"
+  },
+  {
+    "id": "c3",
+    "kind": "deployment",
+    "service": "product-catalog",
+    "at": "2026-11-26T09:18:30+00:00",
+    "version": "v1.19.4",
+    "description": "New release with feature work"
+  }
+]

@@ -1,0 +1,18 @@
+[
+  {
+    "id": "c1",
+    "kind": "deployment",
+    "service": "cart",
+    "at": "2026-11-16T02:04:54+00:00",
+    "version": "v1.11.3",
+    "description": "Dependency updates, no functional change"
+  },
+  {
+    "id": "c2",
+    "kind": "deployment",
+    "service": "product-catalog",
+    "at": "2026-11-16T02:07:28+00:00",
+    "version": "v1.17.7",
+    "description": "Improved log messages"
+  }
+]

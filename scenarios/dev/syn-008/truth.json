@@ -1,0 +1,5 @@
+{
+  "service": "cart",
+  "fault_type": "misconfiguration",
+  "explanation": "A configuration change broke cart: Rotated a service credential."
+}

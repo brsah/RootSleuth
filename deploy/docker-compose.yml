@@ -1,0 +1,118 @@
+# Every port is bound to localhost, because the API has no login. Use an SSH tunnel from outside.
+name: rootsleuth
+
+x-app: &app
+  build:
+    context: ..
+    dockerfile: deploy/Dockerfile
+    args:
+      EMBEDDING_PROVIDER: ${EMBEDDING_PROVIDER:-openai}
+  image: rootsleuth
+  env_file: ../.env
+  environment: &app-env
+    DATABASE_URL: postgresql+psycopg://copilot:${POSTGRES_PASSWORD:?set it in .env}@postgres:5432/copilot
+    DATABASE_RO_URL: postgresql+psycopg://copilot_ro:${POSTGRES_RO_PASSWORD:?set it in .env}@postgres:5432/copilot
+    NEO4J_URI: bolt://neo4j:7687
+    NEO4J_PASSWORD: ${NEO4J_PASSWORD:?set it in .env}
+    SCENARIOS_DIR: /app/scenarios
+    OLLAMA_URL: ${OLLAMA_URL:-http://ollama:11434}
+  volumes:
+    - ../scenarios:/app/scenarios
+    - ../evals/results:/app/evals/results
+    - ./faults:/app/deploy/faults
+
+# Memory limits add up to 4 GB without Ollama. README.md uses them to choose the VM.
+services:
+  postgres:
+    image: pgvector/pgvector:0.8.7-pg17-bookworm
+    mem_limit: 512m
+    environment:
+      POSTGRES_USER: copilot
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set it in .env}
+      POSTGRES_RO_PASSWORD: ${POSTGRES_RO_PASSWORD:?set it in .env}
+      POSTGRES_DB: copilot
+    ports: ["127.0.0.1:5432:5432"]
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+      - ./postgres/init.sh:/docker-entrypoint-initdb.d/init.sh:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U copilot -d copilot -h 127.0.0.1"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    restart: unless-stopped
+
+  neo4j:
+    image: neo4j:5.26.35-community
+    mem_limit: 1g
+    environment:
+      NEO4J_AUTH: neo4j/${NEO4J_PASSWORD:?set it in .env}
+      NEO4J_server_memory_heap_max__size: 512m
+      NEO4J_server_memory_pagecache_size: 128m
+      NEO4J_dbms_usage__report_enabled: "false"
+    ports: ["127.0.0.1:7474:7474", "127.0.0.1:7687:7687"]
+    volumes: ["neo4j-data:/data"]
+    healthcheck:
+      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/7687"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+    restart: unless-stopped
+
+  # Runs Qwen. `make` starts it only when LLM_PROVIDER=ollama.
+  ollama:
+    image: ollama/ollama:0.40.25
+    profiles: [ollama]
+    environment:
+      # The default of 4096 tokens would silently cut off our prompts.
+      OLLAMA_CONTEXT_LENGTH: 16384
+      # Agents wait in line. Parallel requests would need more memory and share the same CPU.
+      OLLAMA_NUM_PARALLEL: 1
+      OLLAMA_MAX_LOADED_MODELS: 1
+      OLLAMA_KEEP_ALIVE: 30m
+      # Save memory: smaller context data, and 1 GB instead of 8 GB for cached prompts.
+      OLLAMA_FLASH_ATTENTION: 1
+      OLLAMA_KV_CACHE_TYPE: q8_0
+      LLAMA_ARG_CACHE_RAM: 1024
+    volumes: ["ollama-data:/root/.ollama"]
+    healthcheck:
+      test: ["CMD", "ollama", "list"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    restart: unless-stopped
+
+  api:
+    <<: *app
+    mem_limit: 2g  # `make seed` and `make eval` run in here too
+    # Update the database schema first, then start.
+    command: ["sh", "-c", "alembic upgrade head && exec uvicorn copilot.api.app:app --host 0.0.0.0 --port 8000"]
+    ports: ["127.0.0.1:8000:8000"]
+    depends_on:
+      postgres: {condition: service_healthy}
+      neo4j: {condition: service_healthy}
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as r; r.urlopen('http://localhost:8000/health', timeout=4)"]
+      interval: 10s
+      timeout: 5s
+      start_period: 30s
+      retries: 10
+    restart: unless-stopped
+
+  ui:
+    <<: *app
+    mem_limit: 512m
+    command: ["streamlit", "run", "src/copilot/ui/app.py", "--server.port=8501", "--server.address=0.0.0.0", "--server.headless=true", "--browser.gatherUsageStats=false"]
+    env_file: []  # the page needs no keys or passwords
+    volumes: []
+    environment:
+      API_URL: http://api:8000
+    ports: ["127.0.0.1:8501:8501"]
+    depends_on:
+      api: {condition: service_healthy}
+    restart: unless-stopped
+
+volumes:
+  postgres-data:
+  neo4j-data:
+  ollama-data:

@@ -1,0 +1,18 @@
+[
+  {
+    "id": "c1",
+    "kind": "deployment",
+    "service": "cart",
+    "at": "2026-09-14T06:03:12+00:00",
+    "version": "v1.36.5",
+    "description": "New release with feature work"
+  },
+  {
+    "id": "c2",
+    "kind": "config",
+    "service": "payment",
+    "at": "2026-09-14T06:15:21+00:00",
+    "version": "",
+    "description": "Adjusted dashboard labels"
+  }
+]

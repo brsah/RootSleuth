@@ -1,0 +1,34 @@
+[
+  {
+    "id": "c1",
+    "kind": "config",
+    "service": "product-catalog",
+    "at": "2026-09-26T15:19:40+00:00",
+    "version": "",
+    "description": "Raised log retention to 14 days"
+  },
+  {
+    "id": "c2",
+    "kind": "config",
+    "service": "checkout",
+    "at": "2026-09-26T15:21:30+00:00",
+    "version": "",
+    "description": "Updated request limits"
+  },
+  {
+    "id": "c3",
+    "kind": "config",
+    "service": "currency",
+    "at": "2026-09-26T15:21:31+00:00",
+    "version": "",
+    "description": "Raised log retention to 14 days"
+  },
+  {
+    "id": "c4",
+    "kind": "config",
+    "service": "currency",
+    "at": "2026-09-26T15:29:13+00:00",
+    "version": "",
+    "description": "Raised log retention to 14 days"
+  }
+]

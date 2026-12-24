@@ -1,0 +1,5 @@
+{
+  "service": "shipping",
+  "fault_type": "memory_leak",
+  "explanation": "shipping leaks memory until garbage collection slows it down."
+}

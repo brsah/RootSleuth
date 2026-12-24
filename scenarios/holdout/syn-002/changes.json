@@ -1,0 +1,26 @@
+[
+  {
+    "id": "c1",
+    "kind": "deployment",
+    "service": "frontend",
+    "at": "2026-11-03T02:56:05+00:00",
+    "version": "v1.14.7",
+    "description": "Dependency updates, no functional change"
+  },
+  {
+    "id": "c2",
+    "kind": "deployment",
+    "service": "accounting",
+    "at": "2026-11-03T02:56:51+00:00",
+    "version": "v1.24.9",
+    "description": "Dependency updates, no functional change"
+  },
+  {
+    "id": "c3",
+    "kind": "deployment",
+    "service": "accounting",
+    "at": "2026-11-03T03:02:27+00:00",
+    "version": "v1.4.5",
+    "description": "Improved log messages"
+  }
+]

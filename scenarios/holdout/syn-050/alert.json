@@ -1,0 +1,7 @@
+{
+  "title": "High latency on recommendation",
+  "service": "recommendation",
+  "description": "recommendation p95 latency is well above its normal range.",
+  "severity": "critical",
+  "starts_at": "2026-11-04T15:07:00+00:00"
+}

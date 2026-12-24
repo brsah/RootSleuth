@@ -1,0 +1,26 @@
+[
+  {
+    "id": "c1",
+    "kind": "config",
+    "service": "currency",
+    "at": "2026-10-19T02:13:34+00:00",
+    "version": "",
+    "description": "Raised log retention to 14 days"
+  },
+  {
+    "id": "c2",
+    "kind": "deployment",
+    "service": "payment",
+    "at": "2026-10-19T02:18:40+00:00",
+    "version": "v1.17.7",
+    "description": "Improved log messages"
+  },
+  {
+    "id": "c3",
+    "kind": "config",
+    "service": "fraud-detection",
+    "at": "2026-10-19T02:19:18+00:00",
+    "version": "",
+    "description": "Adjusted dashboard labels"
+  }
+]

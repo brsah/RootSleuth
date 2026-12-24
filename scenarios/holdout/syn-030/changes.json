@@ -1,0 +1,26 @@
+[
+  {
+    "id": "c1",
+    "kind": "config",
+    "service": "ad",
+    "at": "2026-09-22T18:48:28+00:00",
+    "version": "",
+    "description": "Adjusted dashboard labels"
+  },
+  {
+    "id": "c2",
+    "kind": "deployment",
+    "service": "currency",
+    "at": "2026-09-22T18:49:52+00:00",
+    "version": "v1.19.4",
+    "description": "New release with feature work"
+  },
+  {
+    "id": "c3",
+    "kind": "config",
+    "service": "cart",
+    "at": "2026-09-22T18:55:04+00:00",
+    "version": "",
+    "description": "Raised log retention to 14 days"
+  }
+]

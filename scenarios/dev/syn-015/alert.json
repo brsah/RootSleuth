@@ -1,0 +1,7 @@
+{
+  "title": "High latency on frontend",
+  "service": "frontend",
+  "description": "Requests to frontend are slow and some fail.",
+  "severity": "critical",
+  "starts_at": "2026-10-13T19:26:00+00:00"
+}

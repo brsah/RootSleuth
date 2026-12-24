@@ -1,0 +1,7 @@
+{
+  "title": "High error rate on frontend",
+  "service": "frontend",
+  "description": "The share of failed requests on frontend is well above normal.",
+  "severity": "critical",
+  "starts_at": "2026-09-22T12:53:00+00:00"
+}

@@ -1,0 +1,5 @@
+{
+  "service": "accounting",
+  "fault_type": "misconfiguration",
+  "explanation": "A configuration change broke accounting: Changed the upstream endpoint."
+}

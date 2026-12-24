@@ -1,0 +1,26 @@
+[
+  {
+    "id": "c1",
+    "kind": "config",
+    "service": "quote",
+    "at": "2026-09-27T18:16:37+00:00",
+    "version": "",
+    "description": "Adjusted dashboard labels"
+  },
+  {
+    "id": "c2",
+    "kind": "deployment",
+    "service": "currency",
+    "at": "2026-09-27T18:25:42+00:00",
+    "version": "v1.20.0",
+    "description": "Dependency updates, no functional change"
+  },
+  {
+    "id": "c3",
+    "kind": "config",
+    "service": "currency",
+    "at": "2026-09-27T18:41:16+00:00",
+    "version": "",
+    "description": "Adjusted dashboard labels"
+  }
+]

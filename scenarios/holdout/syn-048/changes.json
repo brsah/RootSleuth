@@ -1,0 +1,34 @@
+[
+  {
+    "id": "c1",
+    "kind": "config",
+    "service": "accounting",
+    "at": "2026-09-10T19:03:04+00:00",
+    "version": "",
+    "description": "Adjusted dashboard labels"
+  },
+  {
+    "id": "c2",
+    "kind": "config",
+    "service": "quote",
+    "at": "2026-09-10T19:05:40+00:00",
+    "version": "",
+    "description": "Updated request limits"
+  },
+  {
+    "id": "c3",
+    "kind": "deployment",
+    "service": "currency",
+    "at": "2026-09-10T19:07:26+00:00",
+    "version": "v1.40.6",
+    "description": "Improved log messages"
+  },
+  {
+    "id": "c4",
+    "kind": "deployment",
+    "service": "shipping",
+    "at": "2026-09-10T19:08:03+00:00",
+    "version": "v1.37.6",
+    "description": "Improved log messages"
+  }
+]

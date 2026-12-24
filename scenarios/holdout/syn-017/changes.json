@@ -1,0 +1,26 @@
+[
+  {
+    "id": "c1",
+    "kind": "deployment",
+    "service": "shipping",
+    "at": "2026-09-25T07:40:48+00:00",
+    "version": "v1.33.7",
+    "description": "Improved log messages"
+  },
+  {
+    "id": "c2",
+    "kind": "config",
+    "service": "checkout",
+    "at": "2026-09-25T07:42:07+00:00",
+    "version": "",
+    "description": "Adjusted dashboard labels"
+  },
+  {
+    "id": "c3",
+    "kind": "config",
+    "service": "currency",
+    "at": "2026-09-25T07:45:23+00:00",
+    "version": "",
+    "description": "Adjusted dashboard labels"
+  }
+]

@@ -1,0 +1,18 @@
+[
+  {
+    "id": "c1",
+    "kind": "config",
+    "service": "cart",
+    "at": "2026-10-16T12:25:50+00:00",
+    "version": "",
+    "description": "Raised log retention to 14 days"
+  },
+  {
+    "id": "c2",
+    "kind": "config",
+    "service": "fraud-detection",
+    "at": "2026-10-16T12:40:38+00:00",
+    "version": "",
+    "description": "Adjusted dashboard labels"
+  }
+]

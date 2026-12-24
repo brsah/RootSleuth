@@ -1,0 +1,26 @@
+[
+  {
+    "id": "c1",
+    "kind": "deployment",
+    "service": "fraud-detection",
+    "at": "2026-09-22T12:37:11+00:00",
+    "version": "v1.5.4",
+    "description": "Improved log messages"
+  },
+  {
+    "id": "c2",
+    "kind": "config",
+    "service": "frontend",
+    "at": "2026-09-22T12:46:38+00:00",
+    "version": "",
+    "description": "Rotated a service credential"
+  },
+  {
+    "id": "c3",
+    "kind": "config",
+    "service": "currency",
+    "at": "2026-09-22T12:48:37+00:00",
+    "version": "",
+    "description": "Adjusted dashboard labels"
+  }
+]

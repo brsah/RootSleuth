@@ -1,0 +1,26 @@
+[
+  {
+    "id": "c1",
+    "kind": "config",
+    "service": "recommendation",
+    "at": "2026-10-21T19:40:39+00:00",
+    "version": "",
+    "description": "Adjusted dashboard labels"
+  },
+  {
+    "id": "c2",
+    "kind": "config",
+    "service": "shipping",
+    "at": "2026-10-21T19:43:56+00:00",
+    "version": "",
+    "description": "Adjusted dashboard labels"
+  },
+  {
+    "id": "c3",
+    "kind": "deployment",
+    "service": "payment",
+    "at": "2026-10-21T19:45:23+00:00",
+    "version": "v1.40.8",
+    "description": "New release with feature work"
+  }
+]

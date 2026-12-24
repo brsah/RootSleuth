@@ -1,0 +1,5 @@
+{
+  "service": "payment",
+  "fault_type": "dependency_timeout",
+  "explanation": "payment responds so slowly that its callers time out."
+}

@@ -1,0 +1,7 @@
+{
+  "title": "High latency on product-catalog",
+  "service": "product-catalog",
+  "description": "product-catalog p95 latency is well above its normal range.",
+  "severity": "critical",
+  "starts_at": "2026-09-15T10:50:00+00:00"
+}

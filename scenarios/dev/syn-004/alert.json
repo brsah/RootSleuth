@@ -1,0 +1,7 @@
+{
+  "title": "High error rate on shipping",
+  "service": "shipping",
+  "description": "The share of failed requests on shipping is well above normal.",
+  "severity": "critical",
+  "starts_at": "2026-11-17T20:20:00+00:00"
+}

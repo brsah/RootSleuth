@@ -1,0 +1,26 @@
+[
+  {
+    "id": "c1",
+    "kind": "deployment",
+    "service": "frontend",
+    "at": "2026-11-17T20:03:42+00:00",
+    "version": "v1.8.2",
+    "description": "Improved log messages"
+  },
+  {
+    "id": "c2",
+    "kind": "deployment",
+    "service": "accounting",
+    "at": "2026-11-17T20:05:19+00:00",
+    "version": "v1.13.8",
+    "description": "Dependency updates, no functional change"
+  },
+  {
+    "id": "c3",
+    "kind": "config",
+    "service": "shipping",
+    "at": "2026-11-17T20:13:54+00:00",
+    "version": "",
+    "description": "Updated request limits"
+  }
+]

@@ -1,0 +1,18 @@
+[
+  {
+    "id": "c1",
+    "kind": "config",
+    "service": "currency",
+    "at": "2026-11-04T14:49:08+00:00",
+    "version": "",
+    "description": "Raised log retention to 14 days"
+  },
+  {
+    "id": "c2",
+    "kind": "config",
+    "service": "ad",
+    "at": "2026-11-04T14:55:54+00:00",
+    "version": "",
+    "description": "Raised log retention to 14 days"
+  }
+]

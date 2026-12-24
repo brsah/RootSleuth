@@ -1,0 +1,5 @@
+{
+  "service": "accounting",
+  "fault_type": "connection_pool_exhaustion",
+  "explanation": "accounting used up its connection pool."
+}

@@ -1,0 +1,7 @@
+{
+  "title": "High latency on checkout",
+  "service": "checkout",
+  "description": "Requests to checkout are slow and some fail.",
+  "severity": "critical",
+  "starts_at": "2026-10-17T15:57:00+00:00"
+}

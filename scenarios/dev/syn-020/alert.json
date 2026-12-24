@@ -1,0 +1,7 @@
+{
+  "title": "High latency on fraud-detection",
+  "service": "fraud-detection",
+  "description": "fraud-detection p95 latency is well above its normal range.",
+  "severity": "critical",
+  "starts_at": "2026-10-22T13:05:00+00:00"
+}

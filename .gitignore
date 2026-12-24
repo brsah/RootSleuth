@@ -35,3 +35,9 @@ Thumbs.db
 
 # Claude Code local settings
 .claude/settings.local.json
+
+# Local data
+deploy/faults/changes.json
+evals/results/
+*service-account*.json
+*credentials*.json

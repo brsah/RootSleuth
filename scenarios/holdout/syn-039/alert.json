@@ -1,0 +1,7 @@
+{
+  "title": "High latency on payment",
+  "service": "payment",
+  "description": "payment p95 latency is well above its normal range.",
+  "severity": "critical",
+  "starts_at": "2026-09-06T17:48:00+00:00"
+}

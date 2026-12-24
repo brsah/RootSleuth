@@ -1,0 +1,26 @@
+[
+  {
+    "id": "c1",
+    "kind": "deployment",
+    "service": "ad",
+    "at": "2026-10-29T12:22:22+00:00",
+    "version": "v1.12.5",
+    "description": "Improved log messages"
+  },
+  {
+    "id": "c2",
+    "kind": "deployment",
+    "service": "shipping",
+    "at": "2026-10-29T12:27:21+00:00",
+    "version": "v1.38.4",
+    "description": "Dependency updates, no functional change"
+  },
+  {
+    "id": "c3",
+    "kind": "config",
+    "service": "shipping",
+    "at": "2026-10-29T12:28:07+00:00",
+    "version": "",
+    "description": "Raised log retention to 14 days"
+  }
+]

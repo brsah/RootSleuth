@@ -1,0 +1,5 @@
+{
+  "service": "currency",
+  "fault_type": "bad_deployment",
+  "explanation": "A new release of currency raises an unhandled error."
+}

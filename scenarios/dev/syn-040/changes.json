@@ -1,0 +1,26 @@
+[
+  {
+    "id": "c1",
+    "kind": "deployment",
+    "service": "payment",
+    "at": "2026-10-11T05:19:41+00:00",
+    "version": "v1.13.3",
+    "description": "Dependency updates, no functional change"
+  },
+  {
+    "id": "c2",
+    "kind": "config",
+    "service": "fraud-detection",
+    "at": "2026-10-11T05:33:05+00:00",
+    "version": "",
+    "description": "Adjusted dashboard labels"
+  },
+  {
+    "id": "c3",
+    "kind": "config",
+    "service": "shipping",
+    "at": "2026-10-11T05:34:11+00:00",
+    "version": "",
+    "description": "Adjusted dashboard labels"
+  }
+]

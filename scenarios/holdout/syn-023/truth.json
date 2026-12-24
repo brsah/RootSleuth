@@ -1,0 +1,5 @@
+{
+  "service": "frontend",
+  "fault_type": "connection_pool_exhaustion",
+  "explanation": "frontend used up its connection pool."
+}

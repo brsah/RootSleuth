@@ -1,0 +1,7 @@
+{
+  "title": "High latency on email",
+  "service": "email",
+  "description": "email p95 latency is well above its normal range.",
+  "severity": "critical",
+  "starts_at": "2026-10-19T02:35:00+00:00"
+}

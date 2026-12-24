@@ -1,0 +1,5 @@
+{
+  "service": "cart",
+  "fault_type": "dependency_timeout",
+  "explanation": "cart responds so slowly that its callers time out."
+}

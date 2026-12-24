@@ -1,0 +1,5 @@
+{
+  "service": "cart",
+  "fault_type": "connection_pool_exhaustion",
+  "explanation": "cart used up its connection pool."
+}

@@ -1,0 +1,5 @@
+{
+  "service": "fraud-detection",
+  "fault_type": "bad_deployment",
+  "explanation": "A new release of fraud-detection raises an unhandled error."
+}

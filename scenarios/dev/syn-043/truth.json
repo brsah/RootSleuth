@@ -1,0 +1,5 @@
+{
+  "service": "checkout",
+  "fault_type": "bad_deployment",
+  "explanation": "A new release of checkout raises an unhandled error."
+}

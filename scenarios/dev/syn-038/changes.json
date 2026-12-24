@@ -1,0 +1,10 @@
+[
+  {
+    "id": "c1",
+    "kind": "config",
+    "service": "quote",
+    "at": "2026-10-21T07:07:09+00:00",
+    "version": "",
+    "description": "Adjusted dashboard labels"
+  }
+]

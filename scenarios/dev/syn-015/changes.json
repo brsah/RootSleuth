@@ -1,0 +1,10 @@
+[
+  {
+    "id": "c1",
+    "kind": "config",
+    "service": "quote",
+    "at": "2026-10-13T19:19:54+00:00",
+    "version": "",
+    "description": "Raised log retention to 14 days"
+  }
+]

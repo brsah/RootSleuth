@@ -1,0 +1,5 @@
+{
+  "service": "accounting",
+  "fault_type": "bad_deployment",
+  "explanation": "A new release of accounting raises an unhandled error."
+}

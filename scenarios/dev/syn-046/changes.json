@@ -1,0 +1,10 @@
+[
+  {
+    "id": "c1",
+    "kind": "config",
+    "service": "fraud-detection",
+    "at": "2026-10-25T12:34:00+00:00",
+    "version": "",
+    "description": "Adjusted dashboard labels"
+  }
+]

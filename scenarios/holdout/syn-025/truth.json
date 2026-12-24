@@ -1,0 +1,5 @@
+{
+  "service": "ad",
+  "fault_type": "bad_deployment",
+  "explanation": "A new release of ad raises an unhandled error."
+}

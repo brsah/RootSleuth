@@ -1,0 +1,5 @@
+{
+  "service": "product-catalog",
+  "fault_type": "bad_deployment",
+  "explanation": "A new release of product-catalog raises an unhandled error."
+}

@@ -1,0 +1,5 @@
+{
+  "service": "recommendation",
+  "fault_type": "misconfiguration",
+  "explanation": "A configuration change broke recommendation: Changed the upstream endpoint."
+}

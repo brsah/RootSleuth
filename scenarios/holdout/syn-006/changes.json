@@ -1,0 +1,26 @@
+[
+  {
+    "id": "c1",
+    "kind": "config",
+    "service": "recommendation",
+    "at": "2026-10-11T11:11:13+00:00",
+    "version": "",
+    "description": "Raised log retention to 14 days"
+  },
+  {
+    "id": "c2",
+    "kind": "config",
+    "service": "accounting",
+    "at": "2026-10-11T11:17:10+00:00",
+    "version": "",
+    "description": "Raised log retention to 14 days"
+  },
+  {
+    "id": "c3",
+    "kind": "deployment",
+    "service": "email",
+    "at": "2026-10-11T11:17:37+00:00",
+    "version": "v1.17.4",
+    "description": "Improved log messages"
+  }
+]

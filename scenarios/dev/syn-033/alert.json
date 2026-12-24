@@ -1,0 +1,7 @@
+{
+  "title": "High error rate on fraud-detection",
+  "service": "fraud-detection",
+  "description": "The share of failed requests on fraud-detection is well above normal.",
+  "severity": "critical",
+  "starts_at": "2026-10-29T09:08:00+00:00"
+}

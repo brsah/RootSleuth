@@ -1,0 +1,5 @@
+{
+  "service": "email",
+  "fault_type": "bad_deployment",
+  "explanation": "A new release of email raises an unhandled error."
+}

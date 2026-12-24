@@ -1,0 +1,261 @@
+{"ts":"2026-10-22T12:00:00.589000+00:00","service":"product-catalog","level":"INFO","body":"health check ok, uptime 2651 s"}
+{"ts":"2026-10-22T12:00:23.739000+00:00","service":"payment","level":"WARN","body":"slow client connection from 10.0.6.10:56019, closed after 89 ms"}
+{"ts":"2026-10-22T12:00:38.141000+00:00","service":"cart","level":"DEBUG","body":"cache hit ratio 82% over 3144 lookups"}
+{"ts":"2026-10-22T12:01:38.855000+00:00","service":"payment","level":"INFO","body":"health check ok, uptime 3390 s"}
+{"ts":"2026-10-22T12:01:40.890000+00:00","service":"accounting","level":"INFO","body":"health check ok, uptime 2554 s"}
+{"ts":"2026-10-22T12:01:45.335000+00:00","service":"frontend","level":"INFO","body":"handled GET /api in 278 ms"}
+{"ts":"2026-10-22T12:01:58.366000+00:00","service":"quote","level":"WARN","body":"slow client connection from 10.0.5.126:48085, closed after 808 ms"}
+{"ts":"2026-10-22T12:02:10.429000+00:00","service":"shipping","level":"INFO","body":"handled GetQuote in 182 ms"}
+{"ts":"2026-10-22T12:02:12.744000+00:00","service":"recommendation","level":"INFO","body":"handled ListRecommendations in 645 ms"}
+{"ts":"2026-10-22T12:02:15.854000+00:00","service":"payment","level":"WARN","body":"slow client connection from 10.0.9.226:41262, closed after 367 ms"}
+{"ts":"2026-10-22T12:02:22.052000+00:00","service":"shipping","level":"INFO","body":"handled GetQuote in 507 ms"}
+{"ts":"2026-10-22T12:02:25.280000+00:00","service":"currency","level":"INFO","body":"health check ok, uptime 3785 s"}
+{"ts":"2026-10-22T12:02:28.475000+00:00","service":"product-catalog","level":"DEBUG","body":"cache hit ratio 91% over 2311 lookups"}
+{"ts":"2026-10-22T12:02:43.558000+00:00","service":"accounting","level":"INFO","body":"health check ok, uptime 3709 s"}
+{"ts":"2026-10-22T12:02:43.997000+00:00","service":"ad","level":"INFO","body":"health check ok, uptime 1648 s"}
+{"ts":"2026-10-22T12:02:49.355000+00:00","service":"currency","level":"INFO","body":"handled Convert in 821 ms"}
+{"ts":"2026-10-22T12:03:01.054000+00:00","service":"fraud-detection","level":"DEBUG","body":"cache hit ratio 87% over 2530 lookups"}
+{"ts":"2026-10-22T12:03:03.277000+00:00","service":"cart","level":"INFO","body":"handled GetCart in 386 ms"}
+{"ts":"2026-10-22T12:03:22.476000+00:00","service":"cart","level":"INFO","body":"health check ok, uptime 1017 s"}
+{"ts":"2026-10-22T12:03:35.181000+00:00","service":"frontend","level":"DEBUG","body":"cache hit ratio 83% over 210 lookups"}
+{"ts":"2026-10-22T12:04:29.500000+00:00","service":"accounting","level":"DEBUG","body":"cache hit ratio 91% over 1053 lookups"}
+{"ts":"2026-10-22T12:04:34.540000+00:00","service":"shipping","level":"DEBUG","body":"cache hit ratio 95% over 1210 lookups"}
+{"ts":"2026-10-22T12:04:42.315000+00:00","service":"fraud-detection","level":"INFO","body":"handled check order in 408 ms"}
+{"ts":"2026-10-22T12:05:30.784000+00:00","service":"ad","level":"DEBUG","body":"cache hit ratio 87% over 910 lookups"}
+{"ts":"2026-10-22T12:05:39.998000+00:00","service":"email","level":"INFO","body":"health check ok, uptime 3151 s"}
+{"ts":"2026-10-22T12:06:50.492000+00:00","service":"checkout","level":"INFO","body":"health check ok, uptime 930 s"}
+{"ts":"2026-10-22T12:07:07.174000+00:00","service":"payment","level":"DEBUG","body":"cache hit ratio 80% over 1803 lookups"}
+{"ts":"2026-10-22T12:07:39.429000+00:00","service":"ad","level":"WARN","body":"slow client connection from 10.0.4.232:30418, closed after 467 ms"}
+{"ts":"2026-10-22T12:07:39.930000+00:00","service":"ad","level":"INFO","body":"health check ok, uptime 3806 s"}
+{"ts":"2026-10-22T12:08:08.223000+00:00","service":"product-catalog","level":"ERROR","body":"request rejected: bad input for GetProduct from session 3691012234102f5e"}
+{"ts":"2026-10-22T12:08:08.407000+00:00","service":"product-catalog","level":"INFO","body":"handled GetProduct in 735 ms"}
+{"ts":"2026-10-22T12:08:41.467000+00:00","service":"frontend","level":"INFO","body":"health check ok, uptime 2883 s"}
+{"ts":"2026-10-22T12:09:07.345000+00:00","service":"fraud-detection","level":"DEBUG","body":"cache hit ratio 84% over 49 lookups"}
+{"ts":"2026-10-22T12:09:27.938000+00:00","service":"currency","level":"ERROR","body":"request rejected: bad input for Convert from session 80bd21619e0b4dc0"}
+{"ts":"2026-10-22T12:09:31.714000+00:00","service":"quote","level":"DEBUG","body":"cache hit ratio 96% over 2841 lookups"}
+{"ts":"2026-10-22T12:09:58.964000+00:00","service":"cart","level":"INFO","body":"handled GetCart in 19 ms"}
+{"ts":"2026-10-22T12:10:15.665000+00:00","service":"email","level":"INFO","body":"health check ok, uptime 1609 s"}
+{"ts":"2026-10-22T12:10:37.348000+00:00","service":"checkout","level":"ERROR","body":"request rejected: bad input for PlaceOrder from session ac8e5e7cebf28050"}
+{"ts":"2026-10-22T12:10:45.081000+00:00","service":"frontend","level":"ERROR","body":"request rejected: bad input for GET /api from session 731653ac4bcb9024"}
+{"ts":"2026-10-22T12:11:23.775000+00:00","service":"quote","level":"DEBUG","body":"cache hit ratio 81% over 2149 lookups"}
+{"ts":"2026-10-22T12:11:30.120000+00:00","service":"fraud-detection","level":"DEBUG","body":"cache hit ratio 82% over 3488 lookups"}
+{"ts":"2026-10-22T12:11:42.981000+00:00","service":"accounting","level":"INFO","body":"handled process order in 644 ms"}
+{"ts":"2026-10-22T12:12:36.306000+00:00","service":"shipping","level":"DEBUG","body":"cache hit ratio 80% over 3781 lookups"}
+{"ts":"2026-10-22T12:12:36.801000+00:00","service":"quote","level":"INFO","body":"handled calculate-quote in 532 ms"}
+{"ts":"2026-10-22T12:12:37.911000+00:00","service":"email","level":"INFO","body":"handled send_order_confirmation in 489 ms"}
+{"ts":"2026-10-22T12:12:38.456000+00:00","service":"currency","level":"DEBUG","body":"cache hit ratio 88% over 365 lookups"}
+{"ts":"2026-10-22T12:12:58.444000+00:00","service":"ad","level":"INFO","body":"health check ok, uptime 543 s"}
+{"ts":"2026-10-22T12:13:06.752000+00:00","service":"fraud-detection","level":"INFO","body":"handled check order in 774 ms"}
+{"ts":"2026-10-22T12:13:22.229000+00:00","service":"frontend","level":"INFO","body":"handled GET /api in 826 ms"}
+{"ts":"2026-10-22T12:13:51.109000+00:00","service":"quote","level":"INFO","body":"health check ok, uptime 3479 s"}
+{"ts":"2026-10-22T12:14:04.787000+00:00","service":"recommendation","level":"INFO","body":"handled ListRecommendations in 24 ms"}
+{"ts":"2026-10-22T12:14:29.734000+00:00","service":"cart","level":"INFO","body":"health check ok, uptime 2492 s"}
+{"ts":"2026-10-22T12:14:51.536000+00:00","service":"fraud-detection","level":"DEBUG","body":"cache hit ratio 94% over 1273 lookups"}
+{"ts":"2026-10-22T12:14:59.487000+00:00","service":"frontend","level":"INFO","body":"health check ok, uptime 1689 s"}
+{"ts":"2026-10-22T12:15:14.263000+00:00","service":"ad","level":"DEBUG","body":"cache hit ratio 81% over 2576 lookups"}
+{"ts":"2026-10-22T12:15:27.323000+00:00","service":"recommendation","level":"DEBUG","body":"cache hit ratio 90% over 569 lookups"}
+{"ts":"2026-10-22T12:15:27.419000+00:00","service":"currency","level":"INFO","body":"handled Convert in 673 ms"}
+{"ts":"2026-10-22T12:15:49.813000+00:00","service":"recommendation","level":"INFO","body":"handled ListRecommendations in 56 ms"}
+{"ts":"2026-10-22T12:16:18.558000+00:00","service":"accounting","level":"INFO","body":"handled process order in 50 ms"}
+{"ts":"2026-10-22T12:16:24.964000+00:00","service":"ad","level":"DEBUG","body":"cache hit ratio 95% over 395 lookups"}
+{"ts":"2026-10-22T12:16:33.303000+00:00","service":"payment","level":"INFO","body":"handled Charge in 452 ms"}
+{"ts":"2026-10-22T12:16:43.790000+00:00","service":"email","level":"DEBUG","body":"cache hit ratio 92% over 1213 lookups"}
+{"ts":"2026-10-22T12:16:51.450000+00:00","service":"email","level":"INFO","body":"health check ok, uptime 1833 s"}
+{"ts":"2026-10-22T12:16:58.691000+00:00","service":"checkout","level":"INFO","body":"handled PlaceOrder in 426 ms"}
+{"ts":"2026-10-22T12:17:09.933000+00:00","service":"currency","level":"INFO","body":"health check ok, uptime 2702 s"}
+{"ts":"2026-10-22T12:17:27.897000+00:00","service":"quote","level":"INFO","body":"handled calculate-quote in 711 ms"}
+{"ts":"2026-10-22T12:17:45.726000+00:00","service":"cart","level":"ERROR","body":"request rejected: bad input for GetCart from session dba2ea18e8ea71f7"}
+{"ts":"2026-10-22T12:17:51.825000+00:00","service":"frontend","level":"ERROR","body":"request rejected: bad input for GET /api from session 19c7e582777ffd89"}
+{"ts":"2026-10-22T12:17:51.945000+00:00","service":"currency","level":"INFO","body":"handled Convert in 124 ms"}
+{"ts":"2026-10-22T12:18:23.011000+00:00","service":"checkout","level":"INFO","body":"handled PlaceOrder in 371 ms"}
+{"ts":"2026-10-22T12:18:29.161000+00:00","service":"ad","level":"INFO","body":"health check ok, uptime 1173 s"}
+{"ts":"2026-10-22T12:18:34.644000+00:00","service":"ad","level":"INFO","body":"handled GetAds in 492 ms"}
+{"ts":"2026-10-22T12:18:37.667000+00:00","service":"product-catalog","level":"INFO","body":"handled GetProduct in 597 ms"}
+{"ts":"2026-10-22T12:19:04.797000+00:00","service":"currency","level":"DEBUG","body":"cache hit ratio 94% over 2614 lookups"}
+{"ts":"2026-10-22T12:19:21.120000+00:00","service":"currency","level":"INFO","body":"handled Convert in 85 ms"}
+{"ts":"2026-10-22T12:19:25.272000+00:00","service":"product-catalog","level":"DEBUG","body":"cache hit ratio 94% over 3192 lookups"}
+{"ts":"2026-10-22T12:20:00.535000+00:00","service":"ad","level":"DEBUG","body":"cache hit ratio 92% over 3538 lookups"}
+{"ts":"2026-10-22T12:20:00.643000+00:00","service":"cart","level":"DEBUG","body":"cache hit ratio 89% over 2454 lookups"}
+{"ts":"2026-10-22T12:20:06.789000+00:00","service":"accounting","level":"WARN","body":"slow client connection from 10.0.8.192:58794, closed after 225 ms"}
+{"ts":"2026-10-22T12:20:46.631000+00:00","service":"recommendation","level":"DEBUG","body":"cache hit ratio 82% over 1408 lookups"}
+{"ts":"2026-10-22T12:20:56.583000+00:00","service":"payment","level":"INFO","body":"handled Charge in 747 ms"}
+{"ts":"2026-10-22T12:20:58.881000+00:00","service":"checkout","level":"INFO","body":"handled PlaceOrder in 738 ms"}
+{"ts":"2026-10-22T12:21:02.706000+00:00","service":"frontend","level":"INFO","body":"handled GET /api in 421 ms"}
+{"ts":"2026-10-22T12:21:02.993000+00:00","service":"fraud-detection","level":"DEBUG","body":"cache hit ratio 94% over 3439 lookups"}
+{"ts":"2026-10-22T12:21:04.897000+00:00","service":"email","level":"INFO","body":"handled send_order_confirmation in 382 ms"}
+{"ts":"2026-10-22T12:21:09.844000+00:00","service":"payment","level":"WARN","body":"slow client connection from 10.0.2.48:35709, closed after 685 ms"}
+{"ts":"2026-10-22T12:21:25.216000+00:00","service":"shipping","level":"ERROR","body":"request rejected: bad input for GetQuote from session 880f6cfe43f6d6e3"}
+{"ts":"2026-10-22T12:21:25.437000+00:00","service":"email","level":"DEBUG","body":"cache hit ratio 88% over 3113 lookups"}
+{"ts":"2026-10-22T12:21:49.179000+00:00","service":"accounting","level":"INFO","body":"health check ok, uptime 3978 s"}
+{"ts":"2026-10-22T12:22:03.703000+00:00","service":"recommendation","level":"ERROR","body":"request rejected: bad input for ListRecommendations from session 44d5ddba0c7ab586"}
+{"ts":"2026-10-22T12:22:07.450000+00:00","service":"email","level":"WARN","body":"slow client connection from 10.0.6.187:44245, closed after 816 ms"}
+{"ts":"2026-10-22T12:22:14.051000+00:00","service":"accounting","level":"WARN","body":"slow client connection from 10.0.7.236:57037, closed after 696 ms"}
+{"ts":"2026-10-22T12:22:40.453000+00:00","service":"fraud-detection","level":"ERROR","body":"request rejected: bad input for check order from session 2481633d44963a4f"}
+{"ts":"2026-10-22T12:23:24.043000+00:00","service":"recommendation","level":"ERROR","body":"request rejected: bad input for ListRecommendations from session fc7a436da3d8138e"}
+{"ts":"2026-10-22T12:23:41.298000+00:00","service":"checkout","level":"DEBUG","body":"cache hit ratio 85% over 3615 lookups"}
+{"ts":"2026-10-22T12:24:20.976000+00:00","service":"cart","level":"INFO","body":"handled GetCart in 509 ms"}
+{"ts":"2026-10-22T12:24:24.219000+00:00","service":"quote","level":"INFO","body":"handled calculate-quote in 65 ms"}
+{"ts":"2026-10-22T12:24:42.115000+00:00","service":"product-catalog","level":"ERROR","body":"request rejected: bad input for GetProduct from session 9176a59630100d65"}
+{"ts":"2026-10-22T12:25:08.352000+00:00","service":"shipping","level":"ERROR","body":"request rejected: bad input for GetQuote from session 822db172e46e82de"}
+{"ts":"2026-10-22T12:25:36.770000+00:00","service":"fraud-detection","level":"ERROR","body":"request rejected: bad input for check order from session 662778ca2af1818a"}
+{"ts":"2026-10-22T12:26:03.405000+00:00","service":"cart","level":"DEBUG","body":"cache hit ratio 97% over 1526 lookups"}
+{"ts":"2026-10-22T12:26:26.465000+00:00","service":"fraud-detection","level":"INFO","body":"handled check order in 277 ms"}
+{"ts":"2026-10-22T12:27:15.657000+00:00","service":"product-catalog","level":"INFO","body":"health check ok, uptime 3165 s"}
+{"ts":"2026-10-22T12:27:21.339000+00:00","service":"currency","level":"DEBUG","body":"cache hit ratio 86% over 741 lookups"}
+{"ts":"2026-10-22T12:27:22.262000+00:00","service":"payment","level":"INFO","body":"handled Charge in 699 ms"}
+{"ts":"2026-10-22T12:27:31.733000+00:00","service":"shipping","level":"INFO","body":"handled GetQuote in 101 ms"}
+{"ts":"2026-10-22T12:27:36.201000+00:00","service":"currency","level":"INFO","body":"health check ok, uptime 1831 s"}
+{"ts":"2026-10-22T12:28:03.848000+00:00","service":"quote","level":"WARN","body":"slow client connection from 10.0.5.165:32784, closed after 40 ms"}
+{"ts":"2026-10-22T12:28:04.195000+00:00","service":"ad","level":"INFO","body":"health check ok, uptime 614 s"}
+{"ts":"2026-10-22T12:28:26.113000+00:00","service":"product-catalog","level":"DEBUG","body":"cache hit ratio 96% over 2629 lookups"}
+{"ts":"2026-10-22T12:29:04.482000+00:00","service":"quote","level":"DEBUG","body":"cache hit ratio 93% over 1028 lookups"}
+{"ts":"2026-10-22T12:29:20.776000+00:00","service":"recommendation","level":"ERROR","body":"request rejected: bad input for ListRecommendations from session 968dc1398a94f254"}
+{"ts":"2026-10-22T12:30:22.465000+00:00","service":"email","level":"INFO","body":"handled send_order_confirmation in 775 ms"}
+{"ts":"2026-10-22T12:30:37.085000+00:00","service":"cart","level":"INFO","body":"health check ok, uptime 676 s"}
+{"ts":"2026-10-22T12:30:48.193000+00:00","service":"fraud-detection","level":"INFO","body":"handled check order in 31 ms"}
+{"ts":"2026-10-22T12:31:00.264000+00:00","service":"cart","level":"DEBUG","body":"cache hit ratio 95% over 2599 lookups"}
+{"ts":"2026-10-22T12:31:28.943000+00:00","service":"cart","level":"DEBUG","body":"cache hit ratio 96% over 2581 lookups"}
+{"ts":"2026-10-22T12:31:44.594000+00:00","service":"quote","level":"WARN","body":"slow client connection from 10.0.8.86:57592, closed after 888 ms"}
+{"ts":"2026-10-22T12:31:49.325000+00:00","service":"currency","level":"ERROR","body":"request rejected: bad input for Convert from session c33aa77669c9d443"}
+{"ts":"2026-10-22T12:31:58.030000+00:00","service":"ad","level":"INFO","body":"handled GetAds in 781 ms"}
+{"ts":"2026-10-22T12:32:03.524000+00:00","service":"checkout","level":"INFO","body":"health check ok, uptime 2815 s"}
+{"ts":"2026-10-22T12:32:30.364000+00:00","service":"checkout","level":"DEBUG","body":"cache hit ratio 87% over 1598 lookups"}
+{"ts":"2026-10-22T12:32:43.763000+00:00","service":"payment","level":"INFO","body":"handled Charge in 523 ms"}
+{"ts":"2026-10-22T12:33:04.890000+00:00","service":"checkout","level":"ERROR","body":"request rejected: bad input for PlaceOrder from session d066b2903792e94b"}
+{"ts":"2026-10-22T12:33:07.459000+00:00","service":"email","level":"INFO","body":"handled send_order_confirmation in 560 ms"}
+{"ts":"2026-10-22T12:33:08.696000+00:00","service":"ad","level":"WARN","body":"slow client connection from 10.0.4.93:56103, closed after 188 ms"}
+{"ts":"2026-10-22T12:33:24.416000+00:00","service":"ad","level":"INFO","body":"handled GetAds in 356 ms"}
+{"ts":"2026-10-22T12:33:26.298000+00:00","service":"fraud-detection","level":"INFO","body":"health check ok, uptime 3385 s"}
+{"ts":"2026-10-22T12:33:28.370000+00:00","service":"currency","level":"INFO","body":"health check ok, uptime 1346 s"}
+{"ts":"2026-10-22T12:33:31.606000+00:00","service":"shipping","level":"ERROR","body":"request rejected: bad input for GetQuote from session c461f0e19dd22240"}
+{"ts":"2026-10-22T12:34:58.392000+00:00","service":"shipping","level":"INFO","body":"health check ok, uptime 3438 s"}
+{"ts":"2026-10-22T12:35:20.485000+00:00","service":"payment","level":"INFO","body":"health check ok, uptime 3754 s"}
+{"ts":"2026-10-22T12:35:35.822000+00:00","service":"frontend","level":"DEBUG","body":"cache hit ratio 82% over 1753 lookups"}
+{"ts":"2026-10-22T12:36:07.184000+00:00","service":"ad","level":"WARN","body":"slow client connection from 10.0.6.70:59804, closed after 871 ms"}
+{"ts":"2026-10-22T12:36:52.601000+00:00","service":"fraud-detection","level":"DEBUG","body":"cache hit ratio 97% over 1461 lookups"}
+{"ts":"2026-10-22T12:36:57.715000+00:00","service":"checkout","level":"DEBUG","body":"cache hit ratio 83% over 749 lookups"}
+{"ts":"2026-10-22T12:37:10.274000+00:00","service":"email","level":"INFO","body":"handled send_order_confirmation in 437 ms"}
+{"ts":"2026-10-22T12:37:19.375000+00:00","service":"recommendation","level":"INFO","body":"health check ok, uptime 2553 s"}
+{"ts":"2026-10-22T12:37:21.065000+00:00","service":"recommendation","level":"INFO","body":"health check ok, uptime 1212 s"}
+{"ts":"2026-10-22T12:37:23.646000+00:00","service":"fraud-detection","level":"INFO","body":"handled check order in 164 ms"}
+{"ts":"2026-10-22T12:37:25.722000+00:00","service":"currency","level":"DEBUG","body":"cache hit ratio 93% over 1810 lookups"}
+{"ts":"2026-10-22T12:37:49.664000+00:00","service":"accounting","level":"INFO","body":"health check ok, uptime 2198 s"}
+{"ts":"2026-10-22T12:38:06.820000+00:00","service":"checkout","level":"INFO","body":"health check ok, uptime 690 s"}
+{"ts":"2026-10-22T12:38:08.404000+00:00","service":"cart","level":"INFO","body":"health check ok, uptime 1067 s"}
+{"ts":"2026-10-22T12:38:23.402000+00:00","service":"frontend","level":"ERROR","body":"request rejected: bad input for GET /api from session 45a0b7dc268fac4a"}
+{"ts":"2026-10-22T12:38:44.710000+00:00","service":"frontend","level":"INFO","body":"health check ok, uptime 337 s"}
+{"ts":"2026-10-22T12:39:20.938000+00:00","service":"payment","level":"INFO","body":"handled Charge in 66 ms"}
+{"ts":"2026-10-22T12:39:24.738000+00:00","service":"currency","level":"INFO","body":"handled Convert in 91 ms"}
+{"ts":"2026-10-22T12:39:37.052000+00:00","service":"quote","level":"INFO","body":"health check ok, uptime 3287 s"}
+{"ts":"2026-10-22T12:40:04.562000+00:00","service":"quote","level":"DEBUG","body":"cache hit ratio 91% over 2389 lookups"}
+{"ts":"2026-10-22T12:40:11.031000+00:00","service":"checkout","level":"DEBUG","body":"cache hit ratio 95% over 3350 lookups"}
+{"ts":"2026-10-22T12:40:11.134000+00:00","service":"frontend","level":"DEBUG","body":"cache hit ratio 85% over 590 lookups"}
+{"ts":"2026-10-22T12:40:35.469000+00:00","service":"frontend","level":"ERROR","body":"request rejected: bad input for GET /api from session 60b9021ebf6b3a9e"}
+{"ts":"2026-10-22T12:40:46.936000+00:00","service":"accounting","level":"DEBUG","body":"cache hit ratio 85% over 801 lookups"}
+{"ts":"2026-10-22T12:40:57.929000+00:00","service":"accounting","level":"DEBUG","body":"cache hit ratio 96% over 2953 lookups"}
+{"ts":"2026-10-22T12:41:00.574000+00:00","service":"fraud-detection","level":"INFO","body":"health check ok, uptime 2397 s"}
+{"ts":"2026-10-22T12:41:18.676000+00:00","service":"recommendation","level":"DEBUG","body":"cache hit ratio 93% over 2027 lookups"}
+{"ts":"2026-10-22T12:41:37.594000+00:00","service":"product-catalog","level":"INFO","body":"handled GetProduct in 621 ms"}
+{"ts":"2026-10-22T12:41:45.715000+00:00","service":"currency","level":"DEBUG","body":"cache hit ratio 92% over 2645 lookups"}
+{"ts":"2026-10-22T12:42:19.759000+00:00","service":"email","level":"DEBUG","body":"cache hit ratio 86% over 766 lookups"}
+{"ts":"2026-10-22T12:42:25.469000+00:00","service":"fraud-detection","level":"INFO","body":"health check ok, uptime 2855 s"}
+{"ts":"2026-10-22T12:43:22.712000+00:00","service":"payment","level":"WARN","body":"slow client connection from 10.0.3.232:54184, closed after 412 ms"}
+{"ts":"2026-10-22T12:43:51.490000+00:00","service":"shipping","level":"ERROR","body":"request rejected: bad input for GetQuote from session 35d733a67c496db7"}
+{"ts":"2026-10-22T12:44:08.513000+00:00","service":"fraud-detection","level":"INFO","body":"handled check order in 146 ms"}
+{"ts":"2026-10-22T12:44:12.516000+00:00","service":"checkout","level":"ERROR","body":"request rejected: bad input for PlaceOrder from session 7d5b504de6797eb9"}
+{"ts":"2026-10-22T12:44:30.584000+00:00","service":"cart","level":"INFO","body":"handled GetCart in 483 ms"}
+{"ts":"2026-10-22T12:45:36.637000+00:00","service":"frontend","level":"INFO","body":"health check ok, uptime 234 s"}
+{"ts":"2026-10-22T12:45:37.616000+00:00","service":"checkout","level":"ERROR","body":"request rejected: bad input for PlaceOrder from session 189c70663d24554a"}
+{"ts":"2026-10-22T12:45:45.037000+00:00","service":"quote","level":"DEBUG","body":"cache hit ratio 80% over 4000 lookups"}
+{"ts":"2026-10-22T12:46:49.317000+00:00","service":"checkout","level":"INFO","body":"handled PlaceOrder in 16 ms"}
+{"ts":"2026-10-22T12:46:50.889000+00:00","service":"shipping","level":"INFO","body":"handled GetQuote in 60 ms"}
+{"ts":"2026-10-22T12:47:30.741000+00:00","service":"payment","level":"INFO","body":"health check ok, uptime 2948 s"}
+{"ts":"2026-10-22T12:47:44.341000+00:00","service":"checkout","level":"INFO","body":"handled PlaceOrder in 270 ms"}
+{"ts":"2026-10-22T12:47:56.663000+00:00","service":"fraud-detection","level":"INFO","body":"health check ok, uptime 183 s"}
+{"ts":"2026-10-22T12:48:35.167000+00:00","service":"product-catalog","level":"DEBUG","body":"cache hit ratio 94% over 3279 lookups"}
+{"ts":"2026-10-22T12:48:36.920000+00:00","service":"fraud-detection","level":"WARN","body":"garbage collection paused the process for 260 ms, heap usage 88%"}
+{"ts":"2026-10-22T12:49:03.432000+00:00","service":"fraud-detection","level":"INFO","body":"health check ok, uptime 341 s"}
+{"ts":"2026-10-22T12:49:19.202000+00:00","service":"frontend","level":"INFO","body":"health check ok, uptime 1102 s"}
+{"ts":"2026-10-22T12:49:21.665000+00:00","service":"checkout","level":"DEBUG","body":"cache hit ratio 96% over 3126 lookups"}
+{"ts":"2026-10-22T12:49:31.016000+00:00","service":"shipping","level":"INFO","body":"health check ok, uptime 1600 s"}
+{"ts":"2026-10-22T12:49:32.982000+00:00","service":"fraud-detection","level":"INFO","body":"handled check order in 512 ms"}
+{"ts":"2026-10-22T12:49:36.704000+00:00","service":"fraud-detection","level":"WARN","body":"heap usage 94% after collection, 421 MB retained"}
+{"ts":"2026-10-22T12:49:37.927000+00:00","service":"accounting","level":"DEBUG","body":"cache hit ratio 88% over 1339 lookups"}
+{"ts":"2026-10-22T12:50:07.440000+00:00","service":"product-catalog","level":"INFO","body":"health check ok, uptime 364 s"}
+{"ts":"2026-10-22T12:50:08.720000+00:00","service":"frontend","level":"INFO","body":"health check ok, uptime 3474 s"}
+{"ts":"2026-10-22T12:50:30.921000+00:00","service":"payment","level":"INFO","body":"health check ok, uptime 468 s"}
+{"ts":"2026-10-22T12:50:33.768000+00:00","service":"frontend","level":"INFO","body":"handled GET /api in 115 ms"}
+{"ts":"2026-10-22T12:50:49.007000+00:00","service":"payment","level":"INFO","body":"health check ok, uptime 3393 s"}
+{"ts":"2026-10-22T12:51:21.811000+00:00","service":"fraud-detection","level":"WARN","body":"heap usage 83% after collection, 1345 MB retained"}
+{"ts":"2026-10-22T12:51:33.787000+00:00","service":"payment","level":"INFO","body":"handled Charge in 717 ms"}
+{"ts":"2026-10-22T12:51:37.060000+00:00","service":"quote","level":"INFO","body":"handled calculate-quote in 426 ms"}
+{"ts":"2026-10-22T12:51:37.101000+00:00","service":"email","level":"DEBUG","body":"cache hit ratio 81% over 3202 lookups"}
+{"ts":"2026-10-22T12:51:45.419000+00:00","service":"fraud-detection","level":"WARN","body":"heap usage 96% after collection, 2983 MB retained"}
+{"ts":"2026-10-22T12:52:01.141000+00:00","service":"product-catalog","level":"INFO","body":"health check ok, uptime 454 s"}
+{"ts":"2026-10-22T12:52:07.809000+00:00","service":"email","level":"INFO","body":"health check ok, uptime 62 s"}
+{"ts":"2026-10-22T12:52:20.146000+00:00","service":"frontend","level":"DEBUG","body":"cache hit ratio 93% over 1038 lookups"}
+{"ts":"2026-10-22T12:52:42.267000+00:00","service":"fraud-detection","level":"WARN","body":"garbage collection paused the process for 120 ms, heap usage 87%"}
+{"ts":"2026-10-22T12:53:18.868000+00:00","service":"payment","level":"INFO","body":"handled Charge in 529 ms"}
+{"ts":"2026-10-22T12:53:24.458000+00:00","service":"ad","level":"INFO","body":"health check ok, uptime 317 s"}
+{"ts":"2026-10-22T12:53:33.848000+00:00","service":"shipping","level":"INFO","body":"health check ok, uptime 439 s"}
+{"ts":"2026-10-22T12:53:45.926000+00:00","service":"quote","level":"INFO","body":"handled calculate-quote in 687 ms"}
+{"ts":"2026-10-22T12:54:43.367000+00:00","service":"payment","level":"INFO","body":"health check ok, uptime 422 s"}
+{"ts":"2026-10-22T12:54:51.307000+00:00","service":"shipping","level":"INFO","body":"health check ok, uptime 3652 s"}
+{"ts":"2026-10-22T12:55:00.528000+00:00","service":"cart","level":"ERROR","body":"request rejected: bad input for GetCart from session 94da0933a380c7ee"}
+{"ts":"2026-10-22T12:55:54.245000+00:00","service":"shipping","level":"DEBUG","body":"cache hit ratio 87% over 26 lookups"}
+{"ts":"2026-10-22T12:55:56.348000+00:00","service":"ad","level":"WARN","body":"slow client connection from 10.0.3.161:45450, closed after 250 ms"}
+{"ts":"2026-10-22T12:56:00.564000+00:00","service":"recommendation","level":"INFO","body":"health check ok, uptime 2449 s"}
+{"ts":"2026-10-22T12:56:10.440000+00:00","service":"fraud-detection","level":"WARN","body":"heap usage 83% after collection, 1368 MB retained"}
+{"ts":"2026-10-22T12:57:01.619000+00:00","service":"quote","level":"INFO","body":"health check ok, uptime 3577 s"}
+{"ts":"2026-10-22T12:57:23.959000+00:00","service":"payment","level":"INFO","body":"health check ok, uptime 1457 s"}
+{"ts":"2026-10-22T12:57:47.754000+00:00","service":"fraud-detection","level":"WARN","body":"garbage collection paused the process for 552 ms, heap usage 88%"}
+{"ts":"2026-10-22T12:58:25.305000+00:00","service":"cart","level":"INFO","body":"handled GetCart in 133 ms"}
+{"ts":"2026-10-22T12:58:30.869000+00:00","service":"fraud-detection","level":"DEBUG","body":"cache hit ratio 82% over 1016 lookups"}
+{"ts":"2026-10-22T12:58:42.167000+00:00","service":"fraud-detection","level":"INFO","body":"health check ok, uptime 332 s"}
+{"ts":"2026-10-22T12:58:54.815000+00:00","service":"email","level":"INFO","body":"health check ok, uptime 2645 s"}
+{"ts":"2026-10-22T12:58:55.368000+00:00","service":"accounting","level":"INFO","body":"health check ok, uptime 658 s"}
+{"ts":"2026-10-22T12:58:58.092000+00:00","service":"fraud-detection","level":"WARN","body":"heap usage 85% after collection, 2157 MB retained"}
+{"ts":"2026-10-22T12:59:16.025000+00:00","service":"shipping","level":"ERROR","body":"request rejected: bad input for GetQuote from session bf6504a2f6656f26"}
+{"ts":"2026-10-22T12:59:43.687000+00:00","service":"accounting","level":"DEBUG","body":"cache hit ratio 93% over 1515 lookups"}
+{"ts":"2026-10-22T13:00:02.915000+00:00","service":"quote","level":"INFO","body":"handled calculate-quote in 768 ms"}
+{"ts":"2026-10-22T13:00:29.212000+00:00","service":"currency","level":"ERROR","body":"request rejected: bad input for Convert from session 53a30e7ae418e9fb"}
+{"ts":"2026-10-22T13:00:36.212000+00:00","service":"ad","level":"DEBUG","body":"cache hit ratio 87% over 850 lookups"}
+{"ts":"2026-10-22T13:00:55.572000+00:00","service":"frontend","level":"INFO","body":"health check ok, uptime 1264 s"}
+{"ts":"2026-10-22T13:01:13.980000+00:00","service":"accounting","level":"DEBUG","body":"cache hit ratio 86% over 3680 lookups"}
+{"ts":"2026-10-22T13:01:14.805000+00:00","service":"fraud-detection","level":"WARN","body":"garbage collection paused the process for 307 ms, heap usage 83%"}
+{"ts":"2026-10-22T13:01:52.105000+00:00","service":"fraud-detection","level":"WARN","body":"heap usage 84% after collection, 2463 MB retained"}
+{"ts":"2026-10-22T13:01:53.561000+00:00","service":"recommendation","level":"INFO","body":"handled ListRecommendations in 530 ms"}
+{"ts":"2026-10-22T13:02:02.645000+00:00","service":"checkout","level":"INFO","body":"health check ok, uptime 2179 s"}
+{"ts":"2026-10-22T13:02:12.786000+00:00","service":"recommendation","level":"INFO","body":"health check ok, uptime 871 s"}
+{"ts":"2026-10-22T13:02:32.598000+00:00","service":"currency","level":"ERROR","body":"request rejected: bad input for Convert from session d5033797db41bf7f"}
+{"ts":"2026-10-22T13:02:45.102000+00:00","service":"product-catalog","level":"DEBUG","body":"cache hit ratio 90% over 1098 lookups"}
+{"ts":"2026-10-22T13:02:48.940000+00:00","service":"quote","level":"WARN","body":"slow client connection from 10.0.1.81:53343, closed after 744 ms"}
+{"ts":"2026-10-22T13:02:49.326000+00:00","service":"payment","level":"DEBUG","body":"cache hit ratio 91% over 359 lookups"}
+{"ts":"2026-10-22T13:03:18.488000+00:00","service":"email","level":"WARN","body":"slow client connection from 10.0.3.64:51320, closed after 446 ms"}
+{"ts":"2026-10-22T13:03:24.227000+00:00","service":"quote","level":"INFO","body":"health check ok, uptime 484 s"}
+{"ts":"2026-10-22T13:03:53.128000+00:00","service":"email","level":"DEBUG","body":"cache hit ratio 85% over 505 lookups"}
+{"ts":"2026-10-22T13:04:15.845000+00:00","service":"currency","level":"DEBUG","body":"cache hit ratio 85% over 947 lookups"}
+{"ts":"2026-10-22T13:04:17.913000+00:00","service":"accounting","level":"INFO","body":"handled process order in 580 ms"}
+{"ts":"2026-10-22T13:04:19.905000+00:00","service":"accounting","level":"INFO","body":"handled process order in 297 ms"}
+{"ts":"2026-10-22T13:04:30.092000+00:00","service":"fraud-detection","level":"WARN","body":"garbage collection paused the process for 376 ms, heap usage 94%"}
+{"ts":"2026-10-22T13:04:43.328000+00:00","service":"fraud-detection","level":"WARN","body":"heap usage 84% after collection, 2366 MB retained"}
+{"ts":"2026-10-22T13:04:51.822000+00:00","service":"product-catalog","level":"INFO","body":"handled GetProduct in 296 ms"}
+{"ts":"2026-10-22T13:05:03.342000+00:00","service":"currency","level":"DEBUG","body":"cache hit ratio 95% over 268 lookups"}
+{"ts":"2026-10-22T13:05:04.666000+00:00","service":"cart","level":"DEBUG","body":"cache hit ratio 92% over 2213 lookups"}
+{"ts":"2026-10-22T13:05:08.052000+00:00","service":"fraud-detection","level":"ERROR","body":"request rejected: bad input for check order from session a71184444021757a"}
+{"ts":"2026-10-22T13:05:11.112000+00:00","service":"ad","level":"INFO","body":"handled GetAds in 333 ms"}
+{"ts":"2026-10-22T13:05:13.864000+00:00","service":"email","level":"INFO","body":"handled send_order_confirmation in 31 ms"}
+{"ts":"2026-10-22T13:05:30.831000+00:00","service":"recommendation","level":"DEBUG","body":"cache hit ratio 83% over 2695 lookups"}
+{"ts":"2026-10-22T13:05:49.818000+00:00","service":"fraud-detection","level":"WARN","body":"heap usage 94% after collection, 1763 MB retained"}
+{"ts":"2026-10-22T13:06:05.980000+00:00","service":"shipping","level":"DEBUG","body":"cache hit ratio 89% over 3034 lookups"}
+{"ts":"2026-10-22T13:07:01.935000+00:00","service":"currency","level":"ERROR","body":"request rejected: bad input for Convert from session e075609d97edadef"}
+{"ts":"2026-10-22T13:07:03.886000+00:00","service":"product-catalog","level":"INFO","body":"handled GetProduct in 14 ms"}
+{"ts":"2026-10-22T13:07:17.305000+00:00","service":"shipping","level":"INFO","body":"handled GetQuote in 648 ms"}
+{"ts":"2026-10-22T13:07:19.327000+00:00","service":"payment","level":"DEBUG","body":"cache hit ratio 86% over 2933 lookups"}
+{"ts":"2026-10-22T13:07:42.151000+00:00","service":"fraud-detection","level":"WARN","body":"garbage collection paused the process for 508 ms, heap usage 85%"}
+{"ts":"2026-10-22T13:07:43.279000+00:00","service":"checkout","level":"DEBUG","body":"cache hit ratio 91% over 1598 lookups"}
+{"ts":"2026-10-22T13:07:49.580000+00:00","service":"quote","level":"DEBUG","body":"cache hit ratio 81% over 595 lookups"}
+{"ts":"2026-10-22T13:08:10.322000+00:00","service":"accounting","level":"DEBUG","body":"cache hit ratio 87% over 3506 lookups"}
+{"ts":"2026-10-22T13:08:11.058000+00:00","service":"payment","level":"DEBUG","body":"cache hit ratio 90% over 2820 lookups"}
+{"ts":"2026-10-22T13:08:22.549000+00:00","service":"currency","level":"INFO","body":"health check ok, uptime 2065 s"}
+{"ts":"2026-10-22T13:09:02.483000+00:00","service":"frontend","level":"DEBUG","body":"cache hit ratio 86% over 757 lookups"}

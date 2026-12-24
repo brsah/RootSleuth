@@ -1,0 +1,18 @@
+[
+  {
+    "id": "c1",
+    "kind": "deployment",
+    "service": "ad",
+    "at": "2026-09-19T05:23:34+00:00",
+    "version": "v1.24.1",
+    "description": "Improved log messages"
+  },
+  {
+    "id": "c2",
+    "kind": "deployment",
+    "service": "quote",
+    "at": "2026-09-19T05:41:11+00:00",
+    "version": "v1.26.3",
+    "description": "Dependency updates, no functional change"
+  }
+]

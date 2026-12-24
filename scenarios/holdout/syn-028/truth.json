@@ -1,0 +1,5 @@
+{
+  "service": null,
+  "fault_type": "none",
+  "explanation": "No fault. One short spike crossed the alert threshold."
+}

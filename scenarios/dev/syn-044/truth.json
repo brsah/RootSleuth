@@ -1,0 +1,5 @@
+{
+  "service": "frontend",
+  "fault_type": "bad_deployment",
+  "explanation": "A new release of frontend raises an unhandled error."
+}

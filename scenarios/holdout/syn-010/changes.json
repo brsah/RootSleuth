@@ -1,0 +1,26 @@
+[
+  {
+    "id": "c1",
+    "kind": "config",
+    "service": "payment",
+    "at": "2026-09-20T13:41:23+00:00",
+    "version": "",
+    "description": "Adjusted dashboard labels"
+  },
+  {
+    "id": "c2",
+    "kind": "config",
+    "service": "ad",
+    "at": "2026-09-20T13:46:36+00:00",
+    "version": "",
+    "description": "Raised log retention to 14 days"
+  },
+  {
+    "id": "c3",
+    "kind": "deployment",
+    "service": "ad",
+    "at": "2026-09-20T14:04:37+00:00",
+    "version": "v1.27.4",
+    "description": "Dependency updates, no functional change"
+  }
+]
