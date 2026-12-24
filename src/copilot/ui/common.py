@@ -34,6 +34,13 @@ def when(value: str) -> str:
     return f"{datetime.fromisoformat(value):%d %b %Y, %H:%M} UTC"
 
 
+def heading(title: str, note: str = "") -> None:
+    with st.container(key="page-head"):
+        st.header(title)
+        if note:
+            st.caption(note)
+
+
 def answer(run: dict[str, Any]) -> str:
     """The cause in a few words, or why there is none."""
     if run["outcome"] == "root_cause_found" and run["fault_type"]:

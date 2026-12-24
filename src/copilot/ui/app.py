@@ -7,23 +7,25 @@ from __future__ import annotations
 
 import os
 from collections.abc import Callable
+from pathlib import Path
 
 import httpx
 import streamlit as st
 
-from copilot.ui import alerts, pages
+from copilot.ui import alerts, art, pages
 from copilot.ui.client import ApiClient, SignedOut
 from copilot.ui.common import can_write, show
 
-REPOSITORY = "https://github.com/brsah/RootSleuth"
-PAGES: dict[str, tuple[str, Callable[[ApiClient], None]]] = {
-    "dashboard": ("Dashboard", pages.dashboard),
-    "alerts": ("Alerts", alerts.alert_list),
-    "investigations": ("Investigations", pages.investigations),
-    "reviews": ("Reviews", pages.reviews),
-    "services": ("Service map", pages.services),
-    "knowledge": ("Knowledge", pages.knowledge),
-    "audit": ("Audit trail", pages.audit),
+STYLE = Path(__file__).with_name("style.css")
+# name: (label, icon, page)
+PAGES: dict[str, tuple[str, str, Callable[[ApiClient], None]]] = {
+    "dashboard": ("Dashboard", "space_dashboard", pages.dashboard),
+    "alerts": ("Alerts", "notifications", alerts.alert_list),
+    "investigations": ("Investigations", "troubleshoot", pages.investigations),
+    "reviews": ("Reviews", "rate_review", pages.reviews),
+    "services": ("Service map", "account_tree", pages.services),
+    "knowledge": ("Knowledge", "menu_book", pages.knowledge),
+    "audit": ("Audit trail", "history", pages.audit),
 }
 
 
@@ -33,20 +35,22 @@ def sign_in() -> None:
         visitor=st.context.headers.get("X-Forwarded-For", ""),
     )
     demo = client.demo_account()
-    _, middle, _ = st.columns([1, 2, 1])
-    with middle, st.container(border=True):
-        st.title("RootSleuth")
-        st.write("AI agents that find the root cause of incidents in a 15-service online shop.")
+    with st.container(key="sign-in"):
+        picture, side = st.columns([11, 9])
+    with picture, st.container(key="sign-in-picture"):
+        st.html(art.hero())
+    with side, st.container(key="sign-in-form"):
+        st.header("Sign in")
         used_demo = False
         if demo:
-            st.caption("Public demo with simulated incidents. Read-only account:")
-            st.code(f"{demo['username']} / {demo['password']}", language=None)
-            used_demo = st.button("Use demo login", type="primary", width="stretch")
-        with st.form("sign-in"):
-            username = st.text_input("Username")
+            used_demo = st.button(
+                "Use demo login", type="primary", icon=":material/login:", width="stretch"
+            )
+            st.html('<div class="or">or use your account</div>')
+        with st.form("sign-in-account"):
+            username = st.text_input("Username", autocomplete="username")
             password = st.text_input("Password", type="password")
             submitted = st.form_submit_button("Sign in", width="stretch")
-        st.caption(f"[Code on GitHub]({REPOSITORY})")
         if used_demo and demo:
             username, password = demo["username"], demo["password"]
         elif not submitted:
@@ -61,29 +65,31 @@ def sign_in() -> None:
 
 
 def sidebar(client: ApiClient, current: str) -> None:
-    user = st.session_state.user
     with st.sidebar:
-        st.title("RootSleuth")
-        for name, (label, _) in PAGES.items():
-            st.button(
-                label,
-                key=f"menu-{name}",
-                on_click=show,
-                args=(name,),
-                type="secondary" if name == current else "tertiary",
-                width="stretch",
-            )
-        st.divider()
-        st.caption("Signed in as")
-        st.text(f"{user['username']} ({'read and write' if can_write() else 'read only'})")
-        if st.button("Sign out", width="stretch"):
-            client.sign_out()
-            raise SignedOut
-        st.caption(f"[Code on GitHub]({REPOSITORY})")
+        st.html(art.brand())
+        with st.container(key="menu"):
+            for name, (label, icon, _) in PAGES.items():
+                st.button(
+                    label,
+                    key=f"menu-{name}",
+                    icon=f":material/{icon}:",
+                    on_click=show,
+                    args=(name,),
+                    type="secondary" if name == current else "tertiary",
+                    width="stretch",
+                )
+        with st.container(key="account"):
+            st.text(f"Signed in as {st.session_state.user['username']}")
+            if st.button("Sign out", icon=":material/logout:", width="stretch"):
+                client.sign_out()
+                raise SignedOut
 
 
 def main() -> None:
-    st.set_page_config(page_title="RootSleuth", layout="wide")
+    st.set_page_config(
+        page_title="RootSleuth", page_icon=":material/search_insights:", layout="wide"
+    )
+    st.html(STYLE)
     try:
         if "user" not in st.session_state:
             sign_in()
@@ -100,7 +106,7 @@ def main() -> None:
         elif page == "alerts" and alert_id:
             alerts.alert_page(client, alert_id, st.query_params.get("run"))
         else:
-            PAGES[page][1](client)
+            PAGES[page][2](client)
     except SignedOut:
         st.session_state.clear()
         st.rerun()

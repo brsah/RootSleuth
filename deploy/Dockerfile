@@ -7,6 +7,7 @@ COPY pyproject.toml uv.lock README.md ./
 RUN uv sync --frozen --no-dev --no-install-project
 COPY src ./src
 RUN uv sync --frozen --no-dev
+COPY .streamlit ./.streamlit
 COPY alembic.ini ./
 COPY migrations ./migrations
 COPY prompts ./prompts

@@ -16,6 +16,7 @@ from copilot.ui.common import (
     SEVERITIES,
     STATUSES,
     can_write,
+    heading,
     service_map,
     show,
     show_alert,
@@ -52,9 +53,17 @@ def investigate_button(client: ApiClient, alert: dict[str, Any], *, primary: boo
 def alert_list(client: ApiClient) -> None:
     alerts = client.alerts()
     title, action = st.columns([4, 1], vertical_alignment="center")
-    title.header("Alerts")
+    with title:
+        heading("Alerts", "Investigate an alert, or open its report.")
     if can_write():
-        action.button("New alert", on_click=show, args=(NEW,), width="stretch")
+        action.button(
+            "New alert",
+            icon=":material/add:",
+            type="primary",
+            on_click=show,
+            args=(NEW,),
+            width="stretch",
+        )
     search, status, service = st.columns([2, 1, 1])
     query = search.text_input("Search", placeholder="AL-1001 or payment").strip().lower()
     names = {label: key for key, (label, _) in STATUSES.items()}
@@ -72,25 +81,28 @@ def alert_list(client: ApiClient) -> None:
         return
     pages = (len(found) - 1) // PAGE_SIZE + 1
     page = 1
-    if pages > 1:
-        page = int(st.number_input(f"Page (of {pages})", 1, pages, width=160))
-    for alert in found[(page - 1) * PAGE_SIZE : page * PAGE_SIZE]:
-        alert_row(client, alert)
+    rows = st.container()
+    if pages > 1:  # below the list
+        page = st.pagination(pages, key="alert-page")
+    with rows:
+        for alert in found[(page - 1) * PAGE_SIZE : page * PAGE_SIZE]:
+            alert_row(client, alert)
 
 
 def alert_row(client: ApiClient, item: dict[str, Any]) -> None:
     alert = item["alert"]
-    with st.container(border=True):
-        what, state, actions = st.columns([5, 2, 2], vertical_alignment="center")
+    with st.container(key=f"card-alert-{alert['severity']}-{item['id']}"):
+        what, state, actions = st.columns([9, 4, 5], vertical_alignment="center")
         with what:
-            st.markdown(f"**{item['id']}**")
-            st.text(alert["title"])
+            st.caption(f"{item['id']} · {when(alert['starts_at'])}")
+            with st.container(key=f"title-{item['id']}"):
+                st.text(alert["title"])
             if item["summary"]:
-                st.caption("Answer")
-                st.text(item["summary"])
+                with st.container(key=f"quiet-{item['id']}"):
+                    st.text(item["summary"])
         with state:
             badges(item)
-        with actions:
+        with actions, st.container(horizontal=True, gap="small"):
             st.button(
                 "View",
                 key=f"view-{item['id']}",
@@ -103,17 +115,18 @@ def alert_row(client: ApiClient, item: dict[str, Any]) -> None:
 
 def badges(item: dict[str, Any]) -> None:
     label, color = STATUSES[item["status"]]
-    st.badge(label, color=color)
     severity = item["alert"]["severity"]
-    st.badge(words(severity), color=SEVERITIES[severity])
+    with st.container(horizontal=True, gap="small"):
+        st.badge(label, color=color)
+        st.badge(words(severity), color=SEVERITIES[severity])
 
 
 def new_alert(client: ApiClient) -> None:
-    st.header("New alert")
-    st.write(
+    heading(
+        "New alert",
         "The alert is saved with its own number, and you can investigate it from its page. "
         "RootSleuth then reads live data, so the demo shop must be connected. "
-        "Without it, the report lists the missing data."
+        "Without it, the report lists the missing data.",
     )
     with st.form("new-alert"):
         title = st.text_input("Title", placeholder="High error rate on checkout", max_chars=300)
@@ -143,24 +156,38 @@ def alert_page(client: ApiClient, alert_id: str, run_id: str | None = None) -> N
     item = client.alert(alert_id)
     runs = item["investigations"]
     if runs and runs[0]["status"] == "running":
-        st.header(item["id"])
+        heading(item["id"])
         st.text(item["alert"]["title"])
         follow(client, runs[0]["id"])
         st.rerun()
     alert = item["alert"]
-    st.header(item["id"])
-    st.text(alert["title"])
-    details, action = st.columns([3, 1], vertical_alignment="center")
-    with details:
-        badges(item)
-        st.text(f"Service: {alert['service']}")
-        st.text(f"Started: {when(alert['starts_at'])}")
-        st.text(f"Source: {SOURCES[item['source']]}")
+    st.button(
+        "All alerts",
+        icon=":material/arrow_back:",
+        type="tertiary",
+        on_click=show,
+        args=("alerts",),
+    )
+    with st.container(key=f"card-alert-{alert['severity']}-{item['id']}"):
+        details, action = st.columns([4, 1], vertical_alignment="center")
+        with details:
+            heading(item["id"])
+            with st.container(key=f"title-{item['id']}"):
+                st.text(alert["title"])
+            badges(item)
+        with action:
+            investigate_button(client, item, primary=True)
+        facts = {
+            "Service": alert["service"],
+            "Started": when(alert["starts_at"]),
+            "Source": SOURCES[item["source"]],
+        }
+        for column, (name, value) in zip(st.columns(len(facts)), facts.items(), strict=True):
+            column.caption(name)
+            column.text(value)
         if alert["description"]:
+            st.caption("Description")
             st.text(alert["description"])
-    with action:
-        investigate_button(client, item, primary=True)
-    st.divider()
     if not runs:
         st.info("This alert has not been investigated yet.")
         return
@@ -199,15 +226,16 @@ def show_report(client: ApiClient, item: dict[str, Any]) -> None:
     if report is None:
         st.error(item["error"] or "This investigation did not finish.")
         return
-    st.subheader(OUTCOMES[report["outcome"]])
-    st.text(report["summary"])
+    with st.container(key=f"card-outcome-{report['outcome']}"):
+        st.subheader(OUTCOMES[report["outcome"]])
+        st.text(report["summary"])
     if report["gaps"]:
         st.warning("This report is incomplete. These sources could not be checked:")
         for gap in report["gaps"]:
             st.text(f"{gap['source']}: {gap['message']}")
     evidence = {e["id"]: e["summary"] for e in report["evidence"]}
     for number, hypothesis in enumerate(report["hypotheses"], start=1):
-        with st.container(border=True):
+        with st.container(key=f"card-cause-{number}"):
             st.markdown(
                 f"**{number}. {words(hypothesis['fault_type'])} in {hypothesis['service']}**"
             )
@@ -224,12 +252,12 @@ def show_report(client: ApiClient, item: dict[str, Any]) -> None:
                 st.text(f"[{evidence_id}] {summary}")
     if report["hypotheses"]:
         fault_map(client, report["hypotheses"][0]["service"], item["alert"]["service"])
+    review(client, item, report["hypotheses"])
     stats = report["stats"]
     st.caption(
         f"{stats['step_count']} agent steps, {stats['tokens_used']:,} tokens, "
         f"\\${stats['cost']:.4f}, {stats['duration_s']:.0f} seconds, model {report['llm']}"
     )
-    review(client, item, report["hypotheses"])
 
 
 def fault_map(client: ApiClient, fault: str, alert: str) -> None:
@@ -239,17 +267,18 @@ def fault_map(client: ApiClient, fault: str, alert: str) -> None:
     except RuntimeError as exc:
         st.caption(str(exc))
         return
-    st.graphviz_chart(
-        to_dot(nodes, fault, alert),
-        width="stretch",
-        alt=f"Service map. The fault starts in {fault}. The alert came from {alert}.",
-    )
-    st.caption("Red: the most likely cause. Yellow: services that depend on it. Arrows: needs.")
+    with st.container(key="card-map"):
+        st.graphviz_chart(
+            to_dot(nodes, fault, alert),
+            width="stretch",
+            alt=f"Service map. The fault starts in {fault}. The alert came from {alert}.",
+        )
+        st.caption("Red: the most likely cause. Yellow: services that depend on it. Arrows: needs.")
 
 
 def review(client: ApiClient, item: dict[str, Any], hypotheses: list[dict[str, Any]]) -> None:
     if decision := item["review"]:
-        with st.container(border=True):
+        with st.container(key="card-decision"):
             st.write("**Decision**")
             label, color = STATUSES[item["status"]]
             st.badge(label, color=color)

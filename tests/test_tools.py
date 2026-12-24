@@ -280,32 +280,51 @@ def test_prometheus_errors_are_raised(window: TimeWindow) -> None:
 
 
 def test_jaeger_spans_are_converted(window: TimeWindow) -> None:
+    start = int(window.alert_at.timestamp()) * 1_000_000_000
     raw = {
-        "traceID": "t1",
-        "spanID": "b",
-        "operationName": "Charge",
-        "references": [{"refType": "CHILD_OF", "spanID": "a"}],
-        "startTime": int(window.alert_at.timestamp() * 1_000_000),
-        "duration": 2500,
-        "processID": "p1",
-        "tags": [{"key": "otel.status_code", "value": "ERROR"}],
-        "logs": [{"fields": [{"key": "exception.message", "value": "bad card"}]}],
+        "traceId": "t1",
+        "spanId": "b",
+        "parentSpanId": "a",
+        "name": "Charge",
+        "kind": 2,
+        "startTimeUnixNano": str(start),
+        "endTimeUnixNano": str(start + 2_500_000),
+        "status": {"code": 2},
+        "events": [
+            {"attributes": [{"key": "exception.message", "value": {"stringValue": "bad card"}}]}
+        ],
     }
-    trace = {"spans": [raw], "processes": {"p1": {"serviceName": "payment"}}}
+    fine = {**raw, "spanId": "a", "parentSpanId": "", "status": {}, "events": []}
+    name = {"key": "service.name", "value": {"stringValue": "payment"}}
+    traces = {
+        "resourceSpans": [
+            {"resource": {"attributes": [name]}, "scopeSpans": [{"spans": [raw, fine]}]}
+        ]
+    }
 
     def handle(request: httpx.Request) -> httpx.Response:
-        if request.url.path.endswith("/missing"):
-            return httpx.Response(404)
-        return httpx.Response(200, json={"data": [trace]})
+        if request.url.path == "/jaeger/ui/api/v3/traces/missing":
+            return httpx.Response(404, text='{"error":{"message":"No traces found"}}')
+        assert request.url.path == "/jaeger/ui/api/v3/traces"
+        assert request.url.params["query.start_time_min"].endswith("Z")
+        return httpx.Response(200, json={"result": traces})
 
     client = httpx.Client(transport=httpx.MockTransport(handle), base_url="http://test/jaeger/ui")
     backend = JaegerTraces(client, ["payment", "checkout"])
-    spans = backend.spans(None, window.start, window.end)
-    assert len(spans) == 1  # found through both services, kept once
-    assert (spans[0].parent_id, spans[0].duration_ms) == ("a", 2.5)
-    assert (spans[0].error, spans[0].message) == (True, "bad card")
+    bad, good = backend.spans(None, window.start, window.end)  # found twice, kept once
+    assert (bad.service, bad.operation, bad.start) == ("payment", "Charge", window.alert_at)
+    assert (bad.parent_id, bad.duration_ms) == ("a", 2.5)
+    assert (bad.error, bad.message) == (True, "bad card")
+    assert (good.parent_id, good.error, good.message) == (None, False, "")
     assert backend.spans("checkout", window.start, window.end) == []
     assert backend.trace("missing") == []
+
+
+def test_a_wrong_jaeger_address_is_an_error(window: TimeWindow) -> None:
+    transport = httpx.MockTransport(lambda _: httpx.Response(404, text="404 page not found"))
+    backend = JaegerTraces(httpx.Client(transport=transport, base_url="http://test"), ["payment"])
+    with pytest.raises(httpx.HTTPStatusError):
+        backend.spans(None, window.start, window.end)
 
 
 # --- MCP servers and client -----------------------------------------------------
