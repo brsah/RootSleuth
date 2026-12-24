@@ -7,7 +7,18 @@ from datetime import datetime
 from typing import Any, ClassVar
 
 from pgvector.sqlalchemy import Vector
-from sqlalchemy import BigInteger, Computed, DateTime, ForeignKey, Index, Integer, String, Text
+from sqlalchemy import (
+    BigInteger,
+    Computed,
+    DateTime,
+    ForeignKey,
+    Identity,
+    Index,
+    Integer,
+    String,
+    Text,
+    text,
+)
 from sqlalchemy.dialects.postgresql import JSONB, TSVECTOR
 from sqlalchemy.orm import DeclarativeBase, Mapped, declared_attr, mapped_column
 
@@ -108,7 +119,43 @@ class ReviewRow(Base):
     hypothesis: Mapped[dict[str, Any] | None]
     decision: Mapped[str] = mapped_column(String(20))
     reason: Mapped[str] = mapped_column(Text)
+    reviewed_by: Mapped[str | None] = mapped_column(String(50))
     ts: Mapped[datetime]
+
+
+class UserRow(Base):
+    __tablename__ = "users"
+
+    username: Mapped[str] = mapped_column(String(50), primary_key=True)
+    password_hash: Mapped[str] = mapped_column(String(255))
+    role: Mapped[str] = mapped_column(String(20))
+    created_at: Mapped[datetime]
+
+
+class SessionRow(Base):
+    __tablename__ = "sessions"
+
+    token_hash: Mapped[str] = mapped_column(String(64), primary_key=True)
+    username: Mapped[str] = mapped_column(
+        ForeignKey("users.username", ondelete="CASCADE"), index=True
+    )
+    expires_at: Mapped[datetime]
+
+
+class AlertRow(Base):
+    """Every alert, shown as AL-<id>. `scenario_id` is empty for alerts that a user added."""
+
+    __tablename__ = "alerts"
+
+    id: Mapped[int] = mapped_column(BigInteger, Identity(start=1001), primary_key=True)
+    scenario_id: Mapped[str | None] = mapped_column(String(64), unique=True)
+    title: Mapped[str] = mapped_column(String(300))
+    service: Mapped[str] = mapped_column(String(100))
+    description: Mapped[str] = mapped_column(Text)
+    severity: Mapped[str] = mapped_column(String(20))
+    starts_at: Mapped[datetime]
+    created_by: Mapped[str | None] = mapped_column(String(50))
+    created_at: Mapped[datetime]
 
 
 class InvestigationRow(Base):
@@ -118,8 +165,22 @@ class InvestigationRow(Base):
 
     id: Mapped[str] = mapped_column(String(64), primary_key=True)
     status: Mapped[str] = mapped_column(String(20))
+    alert_id: Mapped[int | None] = mapped_column(
+        ForeignKey("alerts.id", name="fk_investigations_alert_id")
+    )
+    started_by: Mapped[str | None] = mapped_column(String(50))
     alert: Mapped[dict[str, Any]]
     report: Mapped[dict[str, Any] | None]
     error: Mapped[str | None] = mapped_column(Text)
     created_at: Mapped[datetime]
     updated_at: Mapped[datetime]
+
+    __table_args__ = (
+        Index("ix_investigations_alert", "alert_id", "created_at"),
+        Index(
+            "uq_investigations_running",
+            "alert_id",
+            unique=True,
+            postgresql_where=text("status = 'running'"),
+        ),
+    )

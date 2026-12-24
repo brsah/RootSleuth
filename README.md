@@ -47,9 +47,19 @@ cp .env.example .env     # fill in OPENAI_API_KEY and the three passwords
 make up                  # the first build takes several minutes
 make seed
 make doctor              # every line should say ok
+make user NAME=asha      # your account; asks for a password
 ```
 
-Open <http://localhost:8501>, choose a scenario and select **Investigate**.
+Open <http://localhost:8501>, sign in, choose an alert and select **Investigate**.
+
+### Accounts
+
+| Account | Can do | Created by |
+|---|---|---|
+| Yours | Read, add alerts, investigate, accept or reject reports | `make user NAME=asha` |
+| `demo` | Read alerts and finished reports only | `DEMO_PASSWORD` in `.env`; the sign-in page shows it to everyone |
+
+The API checks every request, not only the page. Every alert is saved with a number such as `AL-1001`. `make seed` adds the 50 simulated ones.
 
 ### Choose the model
 
@@ -82,11 +92,14 @@ Claude Opus 5.6 needs 30-day data retention on your Anthropic organization. If C
 
 | Request | Purpose |
 |---|---|
-| `POST /incidents` | Start with `{"alert": {...}}` or `{"scenario": "syn-019"}` |
+| `POST /login`, `/logout` | Send the returned token as `Authorization: Bearer ...` |
+| `GET /alerts`, `/alerts/{id}` | All alerts, or one with its investigations |
+| `POST /alerts` | Save a new alert |
+| `POST /incidents` | Investigate with `{"alert_id": "AL-1001"}` |
 | `GET /incidents/{id}` | Status and report |
 | `GET /incidents/{id}/stream` | Live progress as server-sent events |
 | `POST /incidents/{id}/review` | `{"decision": "accept", "reason": "..."}` |
-| `GET /incidents`, `/scenarios`, `/health` | Lists and database status |
+| `GET /health` | Database status, no sign-in needed |
 
 Accepted answers become past incidents that later investigations can find.
 
@@ -138,7 +151,7 @@ make up && make seed && make doctor
 gcloud compute ssh rootsleuth --zone=us-central1-a -- -L 8501:localhost:8501 -L 8000:localhost:8000
 ```
 
-> **Do not open ports 8000 or 8501 in the firewall.** The API has no login, so anyone could use your model or spend your API credits. All ports listen on localhost only.
+> **Do not open ports 8000 or 8501 in the firewall.** They have no encryption, so passwords could be read on the way. All ports listen on localhost only.
 
 **5. Put the web page online** (optional).
 
@@ -146,7 +159,7 @@ gcloud compute ssh rootsleuth --zone=us-central1-a -- -L 8501:localhost:8501 -L 
 2. Create a free name at [duckdns.org](https://www.duckdns.org) that points to this address.
 3. Set `DEMO_DOMAIN` in `.env`, for example `DEMO_DOMAIN=rootsleuth.duckdns.org`, and run `make up`.
 
-[Caddy](https://caddyserver.com) then serves the page with HTTPS. Only the web page is public. Visitors can run saved scenarios, 20 per 24 hours in total (`DEMO_DAILY_LIMIT`) and at most $0.05 each. Live alerts and reviews are off, also for you. To go back, empty `DEMO_DOMAIN` and run `make up` again.
+[Caddy](https://caddyserver.com) then serves the page with HTTPS. Only the web page is public, and it needs a sign-in. Visitors can use the read-only `demo` account if you set `DEMO_PASSWORD`, so they can't spend your API credits. To go back, empty `DEMO_DOMAIN` and run `make up` again.
 
 **6. Connect the live demo** (optional).
 

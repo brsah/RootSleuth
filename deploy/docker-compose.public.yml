@@ -1,12 +1,6 @@
 # Puts the web page on the internet with HTTPS. `make` adds this file when .env has DEMO_DOMAIN.
-# Anyone can open the page, so the API only runs saved scenarios, with a daily limit.
+# Only the web page is reachable from outside. The API and databases stay on localhost.
 services:
-  api:
-    environment:
-      DEMO_DAILY_LIMIT: ${DEMO_DAILY_LIMIT:-20}
-      MAX_COST_USD: 0.05
-
-  # Only the web page is reachable from outside. The API and databases stay on localhost.
   caddy:
     image: caddy:2.11.9-alpine
     mem_limit: 128m

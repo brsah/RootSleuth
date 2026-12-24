@@ -5,7 +5,7 @@ PROFILE := $(if $(filter ollama,$(PROVIDER)),--profile ollama)
 COMPOSE := docker compose --env-file .env $(PROFILE) -f deploy/docker-compose.yml $(PUBLIC)
 LIVE := $(COMPOSE) -f deploy/docker-compose.live.yml
 
-.PHONY: help install up up-live model down logs seed doctor doctor-live scenarios test \
+.PHONY: help install up up-live model down logs seed user doctor doctor-live scenarios test \
 	test-integration test-live lint check eval eval-rules
 
 help: ## show this list
@@ -38,6 +38,9 @@ logs: ## follow the API log
 
 seed: ## load graph and vector data
 	$(COMPOSE) exec api python -m copilot.cli seed
+
+user: ## add an account or change its password. Example: make user NAME=asha
+	$(COMPOSE) exec api python -m copilot.cli user $(NAME)
 
 doctor: ## check databases, embeddings and LLM settings
 	$(COMPOSE) exec api python -m copilot.doctor

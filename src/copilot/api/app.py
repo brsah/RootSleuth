@@ -1,51 +1,70 @@
-"""FastAPI app (SPEC.md section 7). Has no login, so keep it on a private address.
+"""FastAPI app (SPEC.md section 7).
 
-`DEMO_DAILY_LIMIT` makes it safe to put the web page in front of it on the internet.
+Everything except `/health` and `/login` needs a session. The `demo` role can only read.
 """
 
 from __future__ import annotations
 
 import asyncio
 import json
+import re
 from collections.abc import AsyncIterator, Callable
 from contextlib import asynccontextmanager
-from datetime import UTC, datetime, timedelta
-from typing import Annotated, Any
+from typing import Annotated, Any, Literal
 
-from fastapi import Depends, FastAPI, HTTPException, Query, Request
+from fastapi import Depends, FastAPI, Header, HTTPException, Request
 from fastapi.responses import StreamingResponse
-from pydantic import Field, model_validator
+from pydantic import Field
 from sqlalchemy import text
 
+from copilot.api.accounts import DEMO_USER, Accounts, Role, SignInLimit, User
 from copilot.api.runner import IncidentRunner
 from copilot.api.store import (
     AlreadyReviewed,
+    AlreadyRunning,
     Decision,
     Investigation,
     PostgresStore,
+    SavedAlert,
     Status,
     Store,
 )
 from copilot.config import Settings, load_dotenv
 from copilot.graph import queries
 from copilot.obs import log, setup_logging
-from copilot.scenarios.loader import SPLITS, ScenarioNotFound, list_scenarios
 from copilot.services import Services
 from copilot.state import Alert, Report, Setup, Strict
 
+Source = Literal["simulated", "recorded", "live"]
+
+
+class Credentials(Strict):
+    username: str = Field(max_length=50)
+    password: str = Field(max_length=200)
+
+
+class SignInPage(Strict):
+    demo: Credentials | None = Field(description="The public read-only account, if there is one")
+
+
+class SessionCreated(Strict):
+    token: str
+    username: str
+    role: Role
+
+
+class AlertView(Strict):
+    id: str = Field(examples=["AL-1001"])
+    alert: Alert
+    source: Source
+    created_by: str | None
+    status: Status | None = Field(description="Of the newest investigation")
+    summary: str | None
+
 
 class IncidentRequest(Strict):
-    """Send either a live alert or the id of a recorded scenario."""
-
-    alert: Alert | None = None
-    scenario: str | None = None
+    alert_id: str
     setup: Setup = Setup.MULTI
-
-    @model_validator(mode="after")
-    def _one_source(self) -> IncidentRequest:
-        if (self.alert is None) == (self.scenario is None):
-            raise ValueError("send exactly one of 'alert' and 'scenario'")
-        return self
 
 
 class IncidentCreated(Strict):
@@ -59,11 +78,11 @@ class IncidentView(Strict):
     alert: Alert
     report: Report | None
     error: str | None
+    started_by: str | None
 
 
-class DemoStatus(Strict):
-    enabled: bool
-    left: int = Field(description="Investigations that can still start in this 24-hour window")
+class AlertDetail(AlertView):
+    investigations: list[IncidentView] = Field(description="Newest first")
 
 
 class ReviewRequest(Strict):
@@ -72,20 +91,36 @@ class ReviewRequest(Strict):
     hypothesis: int = Field(default=0, ge=0, description="Zero-based index in the report")
 
 
+def _source(scenario_id: str | None) -> Source:
+    if scenario_id is None:
+        return "live"
+    return "simulated" if scenario_id.startswith("syn-") else "recorded"
+
+
+def _alert_view(saved: SavedAlert) -> AlertView:
+    return AlertView(
+        id=f"AL-{saved.id}",
+        alert=saved.alert,
+        source=_source(saved.scenario_id),
+        created_by=saved.created_by,
+        status=saved.status,
+        summary=saved.summary,
+    )
+
+
 def _view(item: Investigation) -> IncidentView:
     return IncidentView(
-        id=item.id, status=item.status, alert=item.alert, report=item.report, error=item.error
+        id=item.id,
+        status=item.status,
+        alert=item.alert,
+        report=item.report,
+        error=item.error,
+        started_by=item.started_by,
     )
 
 
 def _sse(event: str, data: dict[str, Any]) -> str:
     return f"event: {event}\ndata: {json.dumps(data, ensure_ascii=False)}\n\n"
-
-
-async def _demo_left(settings: Settings, store: Store) -> int:
-    since = datetime.now(UTC) - timedelta(hours=24)
-    started = await asyncio.to_thread(store.started_since, since)
-    return max(0, settings.demo_daily_limit - started)
 
 
 def _runner(request: Request) -> IncidentRunner:
@@ -103,12 +138,57 @@ def _services(request: Request) -> Services:
     return services
 
 
+def _accounts(request: Request) -> Accounts:
+    accounts: Accounts = request.app.state.accounts
+    return accounts
+
+
 RunnerDep = Annotated[IncidentRunner, Depends(_runner)]
 StoreDep = Annotated[Store, Depends(_store)]
 ServicesDep = Annotated[Services, Depends(_services)]
+AccountsDep = Annotated[Accounts, Depends(_accounts)]
 
 
-def create_app(services: Services | None = None, store: Store | None = None) -> FastAPI:
+def _token(authorization: Annotated[str, Header()] = "") -> str:
+    scheme, _, token = authorization.partition(" ")
+    return token if scheme.lower() == "bearer" else ""
+
+
+TokenDep = Annotated[str, Depends(_token)]
+
+
+async def _reader(token: TokenDep, accounts: AccountsDep) -> User:
+    user = await asyncio.to_thread(accounts.user, token) if token else None
+    if user is None:
+        raise HTTPException(401, "Sign in first")
+    return user
+
+
+Reader = Annotated[User, Depends(_reader)]
+
+
+async def _writer(user: Reader) -> User:
+    if user.role != "user":
+        raise HTTPException(403, "The demo account can only read")
+    return user
+
+
+Writer = Annotated[User, Depends(_writer)]
+
+
+async def _find_alert(store: Store, alert_id: str) -> SavedAlert:
+    match = re.fullmatch(r"AL-([0-9]{1,15})", alert_id)
+    saved = await asyncio.to_thread(store.alert, int(match[1])) if match else None
+    if saved is None:
+        raise HTTPException(404, "No such alert")
+    return saved
+
+
+def create_app(
+    services: Services | None = None,
+    store: Store | None = None,
+    accounts: Accounts | None = None,
+) -> FastAPI:
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         if services is None:
@@ -117,17 +197,18 @@ def create_app(services: Services | None = None, store: Store | None = None) -> 
         setup_logging(active.settings.log_level)
         app.state.services = active
         app.state.store = store or PostgresStore(active.writer)
+        app.state.accounts = accounts or Accounts(active.writer)
         app.state.runner = IncidentRunner(active, app.state.store)
         try:
             await asyncio.to_thread(app.state.store.fail_interrupted)
+            await asyncio.to_thread(app.state.accounts.set_demo, active.settings.demo_password)
         except Exception as exc:
             log.warning("startup_database_error", extra={"fields": {"error": type(exc).__name__}})
         yield
         await app.state.runner.close()
         active.close()
 
-    # One at a time, so that simultaneous visitors can't pass the daily limit together.
-    demo_lock = asyncio.Lock()
+    limit = SignInLimit()
     app = FastAPI(title="Incident Root-Cause Copilot", lifespan=lifespan)
 
     @app.get("/health")
@@ -147,55 +228,84 @@ def create_app(services: Services | None = None, store: Store | None = None) -> 
         states = await asyncio.gather(check(postgres), graph)
         return {"postgres": states[0], "neo4j": states[1]}
 
-    @app.get("/scenarios")
-    async def scenarios(services: ServicesDep) -> list[str]:
-        root = services.settings.scenarios_dir
-        return [name for split in SPLITS for name in list_scenarios(root, split)]
+    # --- Sign-in ----------------------------------------------------------------
 
-    @app.get("/demo")
-    async def demo(services: ServicesDep, store: StoreDep) -> DemoStatus:
-        if not services.settings.demo_daily_limit:
-            return DemoStatus(enabled=False, left=0)
-        return DemoStatus(enabled=True, left=await _demo_left(services.settings, store))
+    @app.get("/login")
+    async def sign_in_page(services: ServicesDep) -> SignInPage:
+        password = services.settings.demo_password
+        return SignInPage(
+            demo=Credentials(username=DEMO_USER, password=password) if password else None
+        )
+
+    @app.post("/login")
+    async def sign_in(
+        body: Credentials, accounts: AccountsDep, x_forwarded_for: Annotated[str, Header()] = ""
+    ) -> SessionCreated:
+        username = body.username.strip().lower()
+        if limit.blocked(x_forwarded_for, username):
+            raise HTTPException(429, "Too many failed tries. Wait 15 minutes.")
+        found = await asyncio.to_thread(accounts.sign_in, username, body.password)
+        if found is None:
+            limit.failed(x_forwarded_for, username)
+            raise HTTPException(401, "Wrong username or password")
+        token, user = found
+        return SessionCreated(token=token, username=user.username, role=user.role)
+
+    @app.post("/logout", status_code=204)
+    async def sign_out(user: Reader, token: TokenDep, accounts: AccountsDep) -> None:
+        await asyncio.to_thread(accounts.sign_out, token)
+
+    # --- Alerts -----------------------------------------------------------------
+
+    @app.get("/services")
+    async def service_names(user: Reader, services: ServicesDep) -> list[str]:
+        return sorted(services.topology.names)
+
+    @app.get("/alerts")
+    async def alerts(user: Reader, store: StoreDep) -> list[AlertView]:
+        return [_alert_view(saved) for saved in await asyncio.to_thread(store.alerts)]
+
+    @app.post("/alerts", status_code=201)
+    async def add_alert(
+        body: Alert, user: Writer, store: StoreDep, services: ServicesDep
+    ) -> AlertView:
+        if body.service not in services.topology.names:
+            raise HTTPException(422, "There is no such service")
+        number = await asyncio.to_thread(store.add_alert, body, user.username)
+        return _alert_view(SavedAlert(number, body, created_by=user.username))
+
+    @app.get("/alerts/{alert_id}")
+    async def alert_detail(alert_id: str, user: Reader, store: StoreDep) -> AlertDetail:
+        saved = await _find_alert(store, alert_id)
+        found = await asyncio.to_thread(store.investigations, saved.id)
+        return AlertDetail(
+            **_alert_view(saved).model_dump(), investigations=[_view(item) for item in found]
+        )
+
+    # --- Investigations -----------------------------------------------------------
 
     @app.post("/incidents", status_code=202)
     async def create(
-        body: IncidentRequest, runner: RunnerDep, services: ServicesDep, store: StoreDep
+        body: IncidentRequest, user: Writer, runner: RunnerDep, store: StoreDep
     ) -> IncidentCreated:
-        public = services.settings.demo_daily_limit > 0
-        alert = body.alert
-        if public and alert is not None:
-            raise HTTPException(403, "The public demo only runs saved scenarios")
-        if body.scenario is not None:
-            try:
-                alert = await asyncio.to_thread(services.scenario_alert, body.scenario)
-            except ScenarioNotFound as exc:
-                raise HTTPException(404, str(exc)) from exc
-        assert alert is not None
-        if not public:
-            incident_id = await runner.start(alert, body.scenario, body.setup)
-        else:
-            async with demo_lock:
-                if not await _demo_left(services.settings, store):
-                    raise HTTPException(429, "Today's demo limit is reached. Open a recent one.")
-                incident_id = await runner.start(alert, body.scenario, body.setup)
+        saved = await _find_alert(store, body.alert_id)
+        try:
+            incident_id = await runner.start(saved, body.setup, user.username)
+        except AlreadyRunning as exc:
+            raise HTTPException(409, "This alert is already being investigated") from exc
         return IncidentCreated(id=incident_id, status="running")
 
-    @app.get("/incidents")
-    async def recent(
-        store: StoreDep, limit: Annotated[int, Query(ge=1, le=100)] = 20
-    ) -> list[IncidentView]:
-        return [_view(item) for item in await asyncio.to_thread(store.recent, limit)]
-
     @app.get("/incidents/{incident_id}")
-    async def get(incident_id: str, store: StoreDep) -> IncidentView:
+    async def get(incident_id: str, user: Reader, store: StoreDep) -> IncidentView:
         item = await asyncio.to_thread(store.get, incident_id)
         if item is None:
             raise HTTPException(404, "No such incident")
         return _view(item)
 
     @app.get("/incidents/{incident_id}/stream")
-    async def stream(incident_id: str, store: StoreDep, runner: RunnerDep) -> StreamingResponse:
+    async def stream(
+        incident_id: str, user: Reader, store: StoreDep, runner: RunnerDep
+    ) -> StreamingResponse:
         live = runner.stream(incident_id)
         saved = None
         if live is None:
@@ -221,12 +331,10 @@ def create_app(services: Services | None = None, store: Store | None = None) -> 
     async def review(
         incident_id: str,
         body: ReviewRequest,
+        user: Writer,
         store: StoreDep,
         runner: RunnerDep,
-        services: ServicesDep,
     ) -> IncidentView:
-        if services.settings.demo_daily_limit:
-            raise HTTPException(403, "Reviews are off in the public demo")
         item = await asyncio.to_thread(store.get, incident_id)
         if item is None:
             raise HTTPException(404, "No such incident")
@@ -238,7 +346,12 @@ def create_app(services: Services | None = None, store: Store | None = None) -> 
             raise HTTPException(422, "There is no such hypothesis to accept")
         try:
             await asyncio.to_thread(
-                store.review, incident_id, body.decision, body.reason, hypothesis
+                store.review,
+                incident_id,
+                body.decision,
+                body.reason,
+                hypothesis,
+                user.username,
             )
         except AlreadyReviewed as exc:
             raise HTTPException(409, "This incident was already reviewed") from exc

@@ -6,7 +6,7 @@ Given an alert, investigate logs, metrics, traces, service dependencies, recent 
 **Non-goals:** automatic remediation, production access, model training, multi-tenancy.
 
 ## 2. User flow
-1. An alert arrives (`POST /incidents`).
+1. An alert is saved (`POST /alerts`), and a user starts its investigation (`POST /incidents`).
 2. The supervisor plans the investigation and calls specialist agents.
 3. The user watches progress live.
 4. The system returns one of three outcomes (section 6). If it finds causes, it lists up to 3 hypotheses with confidence, evidence and a suggested next step.
@@ -110,6 +110,7 @@ Searchable tables are `log_templates` (deduplicated patterns), `runbooks` and `p
 - `log_templates` also has `scenario_id`, `count`, `baseline_count` (same pattern in an equal period before the incident), `first_seen` and `last_seen`. Its `ts` equals `first_seen`.
 - `raw_logs` keeps the original lines for evidence lookup: `id`, `scenario_id`, `template_id`, `service`, `ts`, `level`, `body`, `trace_id`. It has no embedding.
 - `reviews` records human decisions: `id`, `incident_id`, `hypothesis`, `decision`, `reason`, `ts`. Agents can't search it.
+- `alerts` holds every alert, shown as `AL-<id>`, and `investigations` every run. `users` and `sessions` hold accounts with hashed passwords and tokens. Agents can't read these tables.
 - Live incidents use their incident id as `scenario_id`. Every log and change query filters on it.
 - Indexes: HNSW (cosine) on `embedding`, GIN on `tsv`, B-tree on `(service, ts)`, or `(scenario_id, service, ts)` for the two log tables.
 - Hybrid search: run vector and full-text queries separately, then merge with reciprocal rank fusion.
@@ -138,10 +139,15 @@ Confidence is a number from 0 to 1. Choose the threshold on dev scenarios only.
 ## 7. API
 | Method | Path | Purpose |
 |---|---|---|
-| POST | `/incidents` | Start an investigation |
+| POST | `/login`, `/logout` | Start or end a session |
+| GET | `/alerts`, `/alerts/{id}` | Saved alerts and their investigations |
+| POST | `/alerts` | Save an alert |
+| POST | `/incidents` | Start an investigation of a saved alert |
 | GET | `/incidents/{id}/stream` | Live progress |
 | GET | `/incidents/{id}` | Report |
 | POST | `/incidents/{id}/review` | Accept or reject, with a reason |
+
+Everything except `/login` and `/health` needs a session. There are two roles: `demo` can only read, `user` can also write. The server checks the role on every request.
 
 ## 8. Evaluation
 Run at least 50 scenarios, holding 15 back from prompt tuning. A held-out incident must never be in `past_incidents` before its run. Reset `past_incidents` to its hand-written set before every run, and never save results to it during evaluation.

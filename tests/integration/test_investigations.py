@@ -10,7 +10,6 @@ import json
 import threading
 from collections.abc import Callable
 from dataclasses import replace
-from datetime import UTC, datetime
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import Any
@@ -21,8 +20,9 @@ import pytest
 from fastapi.testclient import TestClient
 
 from copilot.agents.workflow import investigate
+from copilot.api.accounts import Accounts
 from copilot.api.app import create_app
-from copilot.api.store import AlreadyReviewed, PostgresStore
+from copilot.api.store import AlreadyReviewed, AlreadyRunning, PostgresStore
 from copilot.llm import LLMError
 from copilot.llm.offline import OfflineLLM
 from copilot.services import Services
@@ -31,7 +31,7 @@ from copilot.tools.backends import PrometheusMetrics
 from copilot.tools.base import ToolContext
 from copilot.tools.knowledge import search_runbooks
 from copilot.tools.logs import search_logs
-from copilot.ui.client import ApiClient
+from copilot.ui.client import ApiClient, SignedOut
 from evals.run import run_one
 from tests.fakes import FakeLLM
 from tests.integration.conftest import Proxy
@@ -227,18 +227,37 @@ async def test_caps_give_a_partial_report(services: Services, cap: str) -> None:
 def test_alert_to_accepted_review(services: Services) -> None:
     api = Services(services.settings)  # the app closes its services at the end
     store = PostgresStore(services.writer)
-    with TestClient(create_app(api, store)) as http:
+    names = ("syn-004", "syn-019")
+    alerts = [(name, services.scenario_alert(name)) for name in names]
+    store.add_scenarios(alerts)
+    assert store.add_scenarios(alerts) == 0  # loading again adds nothing
+    number = next(saved.id for saved in store.alerts() if saved.scenario_id == "syn-019")
+    assert number >= 1001
+    accounts = Accounts(services.writer)
+    accounts.save("asha", "a-long-test-password", "user")
+    with TestClient(create_app(api, store, accounts)) as http:
         assert http.get("/health").json() == {"postgres": "ok", "neo4j": "ok"}
         client = ApiClient.__new__(ApiClient)
         client._http = http  # type: ignore[assignment]
-        incident_id = client.start({"scenario": "syn-019"})
-        names = [name for name, _ in client.follow(incident_id)]
-        assert names[-1] == "report"
-        assert "tool_call" in names
+        assert client.sign_in("asha", "a-long-test-password")["role"] == "user"
+        incident_id = client.investigate(f"AL-{number}")
+        events = [name for name, _ in client.follow(incident_id)]
+        assert events[-1] == "report"
+        assert "tool_call" in events
         client.review(incident_id, "accept", "confirmed by the team", 0)
-        assert client.get(incident_id)["status"] == "accepted"
         with pytest.raises(RuntimeError):
             client.review(incident_id, "reject", "again", 0)
+        detail = client.alert(f"AL-{number}")
+        assert (detail["status"], detail["source"]) == ("accepted", "simulated")
+        assert detail["summary"] == detail["investigations"][0]["report"]["summary"]
+        assert detail["investigations"][0]["started_by"] == "asha"
+        added = client.add_alert(
+            {"title": "t", "service": "cart", "starts_at": "2026-09-01T12:00:00Z"}
+        )
+        assert client.alerts()[0]["id"] == added
+        client.sign_out()
+        with pytest.raises(SignedOut):
+            client.alerts()
     saved = services.graph.read("MATCH (i:Incident {id: $id}) RETURN i.id AS id", id=incident_id)
     assert saved == [{"id": incident_id}]
     services.reset_past_incidents()
@@ -246,15 +265,19 @@ def test_alert_to_accepted_review(services: Services) -> None:
 
 def test_store_survives_a_restart(services: Services) -> None:
     store = PostgresStore(services.writer)
-    before = datetime.now(UTC)
-    store.create("cut-off", services.scenario_alert("syn-004"))
-    assert store.started_since(before) == 1
-    assert store.started_since(datetime.now(UTC)) == 0
+    saved = store.alert(store.add_alert(services.scenario_alert("syn-004"), "asha"))
+    assert saved is not None
+    assert (saved.created_by, saved.status) == ("asha", None)
+    store.create("cut-off", saved, "asha")
+    with pytest.raises(AlreadyRunning):  # one at a time, even with several API processes
+        store.create("second", saved, "asha")
     assert store.fail_interrupted() == 1
     item = store.get("cut-off")
     assert item is not None
     assert item.status == "failed"
     assert "restarted" in (item.error or "")
     with pytest.raises(AlreadyReviewed):
-        store.review("cut-off", "reject", "x", None)
-    assert "cut-off" in {i.id for i in store.recent(50)}
+        store.review("cut-off", "reject", "x", None, "asha")
+    store.create("second", saved, "asha")
+    store.finish("second", None, "stopped")
+    assert [run.id for run in store.investigations(saved.id)] == ["second", "cut-off"]

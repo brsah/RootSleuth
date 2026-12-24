@@ -33,16 +33,11 @@ def test_memory_limits_add_up_to_the_size_in_the_readme() -> None:
     assert "| RootSleuth | 4 GB |" in (ROOT / "README.md").read_text(encoding="utf-8")
 
 
-def test_only_the_web_page_goes_public_and_with_limits() -> None:
+def test_only_the_web_page_goes_public() -> None:
     services = compose("docker-compose.public.yml")["services"]
-    assert {name for name, service in services.items() if "ports" in service} == {"caddy"}
+    assert set(services) == {"caddy"}
     command = services["caddy"]["command"]
     assert command[command.index("--to") + 1] == "ui:8501"
-    assert services["api"]["environment"]["DEMO_DAILY_LIMIT"] == "${DEMO_DAILY_LIMIT:-20}"
-    assert services["api"]["environment"]["MAX_COST_USD"] <= 0.05
-    # `make` adds the limits together with the public address, never one without the other.
-    makefile = (ROOT / "Makefile").read_text(encoding="utf-8")
-    assert "$(if $(DOMAIN),-f deploy/docker-compose.public.yml)" in makefile
 
 
 @pytest.mark.parametrize("file", ["docker-compose.yml", "docker-compose.public.yml"])

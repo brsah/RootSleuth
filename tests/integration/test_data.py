@@ -138,6 +138,9 @@ def test_every_runbook_can_be_found_by_its_title(services: Services, ctx: ToolCo
         "INSERT INTO raw_logs (scenario_id) VALUES ('x')",
         "CREATE TABLE x (id int)",
         "SELECT * FROM reviews",
+        "SELECT * FROM users",
+        "SELECT * FROM sessions",
+        "SELECT * FROM alerts",
     ],
 )
 def test_the_tool_account_cannot_change_postgres(services: Services, statement: str) -> None:

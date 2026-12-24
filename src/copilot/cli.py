@@ -1,11 +1,14 @@
-"""Command line: `python -m copilot.cli seed | investigate | pull-model`."""
+"""Command line: `python -m copilot.cli seed | investigate | user | pull-model`."""
 
 from __future__ import annotations
 
 import argparse
 import asyncio
+import getpass
 from typing import Any
 
+from copilot.api.accounts import DEMO_USER, Accounts
+from copilot.api.store import PostgresStore
 from copilot.config import Settings, load_dotenv
 from copilot.llm import ollama
 from copilot.obs import setup_logging
@@ -19,6 +22,8 @@ def seed(services: Services, only: list[str]) -> None:
     print("Loaded topology, runbooks and past incidents")
     root = services.settings.scenarios_dir
     names = only or [name for split in SPLITS for name in list_scenarios(root, split)]
+    alerts = [(name, services.scenario_alert(name)) for name in sorted(names)]
+    print(f"Added {PostgresStore(services.writer).add_scenarios(alerts)} alerts")
     for number, name in enumerate(names, start=1):
         services.ingest_scenario(name)
         print(f"\rLoaded {number} of {len(names)} scenarios", end="", flush=True)
@@ -61,6 +66,20 @@ async def investigate(services: Services, scenario: str, setup: Setup) -> None:
     print(f"\n{render(report)}")
 
 
+def save_user(services: Services, username: str) -> None:
+    """Create an account that can write, or change its password."""
+    if username == DEMO_USER:
+        raise SystemExit("Set the demo account's password with DEMO_PASSWORD in .env")
+    password = getpass.getpass(f"New password for {username}: ")
+    if getpass.getpass("Repeat it: ") != password:
+        raise SystemExit("The passwords are different. Nothing was changed.")
+    try:
+        Accounts(services.writer).save(username, password, "user")
+    except ValueError as exc:
+        raise SystemExit(f"{exc}. Nothing was changed.") from exc
+    print(f"Saved. {username} can sign in now.")
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(prog="copilot")
     commands = parser.add_subparsers(dest="command", required=True)
@@ -69,6 +88,8 @@ def main() -> None:
     run_parser = commands.add_parser("investigate", help="replay one scenario")
     run_parser.add_argument("scenario")
     run_parser.add_argument("--setup", type=Setup, choices=list(Setup), default=Setup.MULTI)
+    user_parser = commands.add_parser("user", help="add an account or change its password")
+    user_parser.add_argument("username")
     commands.add_parser("pull-model", help="download the Ollama model")
     args = parser.parse_args()
     load_dotenv()
@@ -84,6 +105,8 @@ def main() -> None:
     try:
         if args.command == "seed":
             seed(services, args.scenarios)
+        elif args.command == "user":
+            save_user(services, args.username)
         else:
             asyncio.run(investigate(services, args.scenario, args.setup))
     finally:

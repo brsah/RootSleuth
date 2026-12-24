@@ -9,7 +9,7 @@ from collections.abc import AsyncIterator
 from dataclasses import dataclass, field
 from typing import Any
 
-from copilot.api.store import Store
+from copilot.api.store import SavedAlert, Store
 from copilot.obs import log
 from copilot.scenarios.format import PastIncident
 from copilot.services import Services
@@ -59,13 +59,15 @@ class IncidentRunner:
     def stream(self, incident_id: str) -> Stream | None:
         return self._streams.get(incident_id)
 
-    async def start(self, alert: Alert, scenario: str | None, setup: Setup) -> str:
+    async def start(self, saved: SavedAlert, setup: Setup, started_by: str) -> str:
         incident_id = f"inc-{uuid.uuid4().hex[:12]}"
-        await asyncio.to_thread(self._store.create, incident_id, alert)
+        await asyncio.to_thread(self._store.create, incident_id, saved, started_by)
         stream = self._streams[incident_id] = Stream()
         while len(self._streams) > KEPT_STREAMS:
             self._streams.popitem(last=False)
-        task = asyncio.create_task(self._run(incident_id, alert, scenario, setup, stream))
+        task = asyncio.create_task(
+            self._run(incident_id, saved.alert, saved.scenario_id, setup, stream)
+        )
         self._tasks.add(task)
         task.add_done_callback(self._tasks.discard)
         return incident_id

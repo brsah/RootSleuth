@@ -31,7 +31,8 @@ Defined in the `Makefile`. Run `make help` for the full list and keep this one c
 - `make install` installs Python and all packages
 - `make up` starts services (with a public web page if `.env` has `DEMO_DOMAIN`), `make up-live` also connects to a running demo, `make down` stops them
 - `make model` downloads the Ollama model from `.env` (`make up` does this too)
-- `make seed` loads graph and vector data
+- `make seed` loads graph and vector data, and saves the scenarios' alerts
+- `make user NAME=asha` adds an account that can write, or changes its password
 - `make doctor` checks connections, `make doctor-live` also checks the demo's telemetry
 - `make test` runs unit tests
 - `make test-integration` runs database tests, needs `TEST_DATABASE_URL`, `TEST_DATABASE_RO_URL`, `TEST_NEO4J_URI`, `TEST_NEO4J_PASSWORD`
