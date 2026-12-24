@@ -78,6 +78,8 @@ def main() -> None:
         logs = fetch_logs(settings, names, window)
         append_lines(folder / "logs.jsonl", [line.model_dump_json() for line in logs])
     kept = scrub_spans(spans, names)
+    if not kept:
+        raise SystemExit("Jaeger returned no traces. Run `make doctor-live`.")
     append_lines(folder / "traces.jsonl", [span.model_dump_json() for span in kept])
     print(f"  Saved {args.part}: {len(kept)} spans")
 

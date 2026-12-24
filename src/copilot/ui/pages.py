@@ -10,11 +10,20 @@ from typing import Any
 import streamlit as st
 
 from copilot.ui.client import ApiClient
-from copilot.ui.common import STATUSES, answer, can_write, service_map, show_alert, when, words
+from copilot.ui.common import (
+    STATUSES,
+    answer,
+    can_write,
+    heading,
+    service_map,
+    show_alert,
+    when,
+    words,
+)
 from copilot.ui.diagram import dependents, to_dot
 
-BLUE = "#338ced"
-INK = "#808080"  # readable on light and dark pages
+GREEN = "#0e7a5f"
+INK = "#51635c"
 Bars = list[tuple[str, int]]
 
 
@@ -43,7 +52,7 @@ def top(names: Iterable[str], limit: int = 8) -> Bars:
 
 
 def bars(title: str, data: Bars, note: str) -> None:
-    with st.container(border=True):
+    with st.container(key=f"card-{title.replace(' ', '-').lower()}"):
         st.markdown(f"**{title}**")
         st.caption(note)
         if not data:
@@ -82,7 +91,7 @@ def bars(title: str, data: Bars, note: str) -> None:
                     {
                         "mark": {
                             "type": "bar",
-                            "color": BLUE,
+                            "color": GREEN,
                             "height": 18,
                             "cornerRadiusEnd": 4,
                         }
@@ -108,20 +117,20 @@ def dashboard(client: ApiClient) -> None:
     alerts, runs = client.alerts(), client.runs()
     reports = newest_reports(runs)
     finished = [run for run in runs if run["cost"] is not None]
-    st.header("Dashboard")
+    heading("Dashboard", "Alerts, investigations and the causes they found.")
     average = {
         name: sum(run[name] for run in finished) / len(finished) if finished else None
         for name in ("duration_s", "cost")
     }
-    tiles: list[tuple[str, int | str]] = [
-        ("Alerts", len(alerts)),
-        ("Not investigated", sum(a["status"] is None for a in alerts)),
-        ("Waiting for review", len(waiting_for_review(runs))),
-        ("Average time", _or_dash(average["duration_s"], "{:.0f} s")),
-        ("Average cost", _or_dash(average["cost"], "${:.4f}")),
+    tiles: list[tuple[str, str, int | str]] = [
+        ("Alerts", "notifications", len(alerts)),
+        ("Not investigated", "pending", sum(a["status"] is None for a in alerts)),
+        ("Waiting for review", "rate_review", len(waiting_for_review(runs))),
+        ("Average time", "timer", _or_dash(average["duration_s"], "{:.0f} s")),
+        ("Average cost", "payments", _or_dash(average["cost"], "${:.4f}")),
     ]
-    for column, (label, value) in zip(st.columns(len(tiles)), tiles, strict=True):
-        column.metric(label, value, border=True)
+    for column, (label, icon, value) in zip(st.columns(len(tiles)), tiles, strict=True):
+        column.metric(label, value, icon=f":material/{icon}:")
 
     severity = Counter(a["alert"]["severity"] for a in alerts)
     status = Counter(a["status"] for a in alerts)
@@ -151,7 +160,6 @@ def dashboard(client: ApiClient) -> None:
             top(a["alert"]["service"] for a in alerts),
             "The service that raised the alert, which is not always the cause",
         )
-    st.caption("Most alerts are simulated incidents. This page does not measure accuracy.")
 
 
 def _or_dash(value: float | None, pattern: str) -> str:
@@ -162,7 +170,7 @@ def _or_dash(value: float | None, pattern: str) -> str:
 
 
 def investigations(client: ApiClient) -> None:
-    st.header("Investigations")
+    heading("Investigations", "Every run of the agents. Select a row to open the report.")
     runs = client.runs()
     labels = ["All", *(label for key, (label, _) in STATUSES.items() if key)]
     wanted = st.selectbox("Status", labels, width=240)
@@ -170,7 +178,6 @@ def investigations(client: ApiClient) -> None:
     if not found:
         st.info("No investigations match.")
         return
-    st.caption("Select a row to open the report.")
     # The table remembers its selection. A new key clears it, or coming back would reopen the row.
     opened = st.session_state.get("opened", 0)
     chosen = st.dataframe(
@@ -208,7 +215,7 @@ def investigations(client: ApiClient) -> None:
 
 
 def reviews(client: ApiClient) -> None:
-    st.header("Reviews")
+    heading("Reviews", "A person accepts or rejects what the agents found.")
     runs = client.runs()
     waiting = waiting_for_review(runs)
     decided = [run for run in runs if run["review"]]
@@ -218,12 +225,14 @@ def reviews(client: ApiClient) -> None:
     if not waiting:
         st.info("Every report has been reviewed.")
     for run in waiting:
-        with st.container(border=True):
+        with st.container(key=f"card-review-{run['id']}"):
             what, action = st.columns([5, 1], vertical_alignment="center")
             with what:
-                st.markdown(f"**{run['alert_id']}**")
-                st.text(run["title"])
-                st.text(run["summary"])
+                st.caption(f"{run['alert_id']} · {answer(run)}")
+                with st.container(key=f"title-{run['id']}"):
+                    st.text(run["title"])
+                with st.container(key=f"quiet-{run['id']}"):
+                    st.text(run["summary"])
             action.button(
                 "Review" if can_write() else "View",
                 key=f"review-{run['id']}",
@@ -256,8 +265,10 @@ def reviews(client: ApiClient) -> None:
 
 
 def services(client: ApiClient) -> None:
-    st.header("Service map")
-    st.write("The online shop that RootSleuth watches, read from Neo4j. An arrow means “needs”.")
+    heading(
+        "Service map",
+        "The online shop that RootSleuth watches, read from Neo4j. An arrow means “needs”.",
+    )
     nodes = service_map(client)
     chosen = st.selectbox(
         "What would break if this failed?",
@@ -266,36 +277,39 @@ def services(client: ApiClient) -> None:
         placeholder="Choose a service or database",
         width=360,
     )
-    st.graphviz_chart(to_dot(nodes, chosen), width="stretch", alt="Map of services")
-    if not chosen:
-        return
-    node = next(node for node in nodes if node["name"] == chosen)
-    st.text(f"Affected: {', '.join(sorted(dependents(nodes, chosen))) or 'nothing else'}")
-    st.text(f"Needs: {', '.join(node['depends_on']) or 'nothing'}")
-    if node["team"]:
-        st.text(f"Team: {node['team']}")
+    if chosen:
+        node = next(node for node in nodes if node["name"] == chosen)
+        with st.container(key="card-impact"):
+            st.text(f"Affected: {', '.join(sorted(dependents(nodes, chosen))) or 'nothing else'}")
+            st.text(f"Needs: {', '.join(node['depends_on']) or 'nothing'}")
+            if node["team"]:
+                st.text(f"Team: {node['team']}")
+    with st.container(key="card-map"):
+        st.graphviz_chart(to_dot(nodes, chosen), width="stretch", alt="Map of services")
 
 
 def knowledge(client: ApiClient) -> None:
-    st.header("Knowledge")
-    st.write("The runbooks and past incidents that the agents can search.")
+    heading("Knowledge", "The runbooks and past incidents that the agents can search.")
     names = {"Runbooks": "runbooks", "Past incidents": "incidents"}
     kind = st.segmented_control("Show", list(names), default="Runbooks", required=True)
     query = st.text_input("Search", placeholder="memory growth", max_chars=200)
     found = client.knowledge(names[kind or "Runbooks"], query.strip())
     if not found:
         st.info("Nothing matches.")
-    for item in found:
-        with st.container(border=True):
-            st.text(re.sub(r"^#+ ", "", item["content"], flags=re.MULTILINE))
-            place = "All services" if item["service"] == "all" else item["service"]
-            st.caption("Source")
-            st.text(f"{item['source']}, {place}")
+    for number, item in enumerate(found):
+        title, _, body = re.sub(r"^#+ ", "", item["content"], flags=re.MULTILINE).partition("\n")
+        place = "All services" if item["service"] == "all" else item["service"]
+        with st.container(key=f"card-text-{number}"):
+            with st.container(key=f"title-text-{number}"):
+                st.text(title)
+            if body.strip():
+                st.text(body.strip())
+            with st.container(key=f"quiet-text-{number}"):
+                st.text(f"{item['source']}, {place}")
 
 
 def audit(client: ApiClient) -> None:
-    st.header("Audit trail")
-    st.write("Who changed something, and when. No IP addresses are stored.")
+    heading("Audit trail", "Who changed something, and when. No IP addresses are stored.")
     if not can_write():
         st.caption("Sign-ins are hidden from the demo account.")
     events = client.audit()

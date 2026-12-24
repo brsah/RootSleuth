@@ -8,7 +8,7 @@ from typing import Any
 
 Node = dict[str, Any]
 # (fill, text, border). Every node has its own fill, so the map works on light and dark pages.
-PLAIN = ("#e7e7e7", "#191919", "#9c9c9c")
+PLAIN = ("#eef4f1", "#14211d", "#9db5ac")
 FAULT = ("#dc3c3d", "#ffffff", "#dc3c3d")
 AFFECTED = ("#fbb315", "#0b0b0b", "#fbb315")
 

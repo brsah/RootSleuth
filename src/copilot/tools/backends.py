@@ -117,7 +117,7 @@ class PrometheusMetrics:
 
 
 class JaegerTraces:
-    """Reads Jaeger's query API."""
+    """Reads Jaeger 2's query API, version 3. Newer Jaegers no longer have `/api/traces`."""
 
     def __init__(self, client: httpx.Client, services: Sequence[str], limit: int = 200) -> None:
         self._client = client
@@ -128,12 +128,12 @@ class JaegerTraces:
         found: dict[tuple[str, str], SpanRecord] = {}
         for name in [service] if service else self._services:
             for span in self._get(
-                "/api/traces",
+                "/api/v3/traces",
                 {
-                    "service": name,
-                    "start": int(start.timestamp() * 1_000_000),
-                    "end": int(end.timestamp() * 1_000_000),
-                    "limit": self._limit,
+                    "query.service_name": name,
+                    "query.start_time_min": _rfc3339(start),
+                    "query.start_time_max": _rfc3339(end),
+                    "query.search_depth": self._limit,
                 },
             ):
                 if service in (None, span.service) and start <= span.start <= end:
@@ -141,39 +141,50 @@ class JaegerTraces:
         return list(found.values())
 
     def trace(self, trace_id: str) -> list[SpanRecord]:
-        return self._get(f"/api/traces/{trace_id}", {})
+        return self._get(f"/api/v3/traces/{trace_id}", {})
 
     def _get(self, path: str, params: dict[str, Any]) -> list[SpanRecord]:
         response = self._client.get(path, params=params)
-        if response.status_code == httpx.codes.NOT_FOUND:
-            return []
+        if response.status_code == httpx.codes.NOT_FOUND and "No traces found" in response.text:
+            return []  # any other 404 means the address is wrong, which must not look like silence
         response.raise_for_status()
         return [
-            parse_jaeger_span(span, trace["processes"])
-            for trace in response.json().get("data") or []
-            for span in trace["spans"]
+            parse_span(span, _attributes(resource["resource"]).get("service.name", ""))
+            for resource in response.json()["result"].get("resourceSpans", [])
+            for scope in resource.get("scopeSpans", [])
+            for span in scope.get("spans", [])
         ]
 
 
-def parse_jaeger_span(span: dict[str, Any], processes: dict[str, Any]) -> SpanRecord:
-    tags = {tag["key"]: tag["value"] for tag in span.get("tags", [])}
-    parent = next(
-        (r["spanID"] for r in span.get("references", []) if r.get("refType") == "CHILD_OF"), None
-    )
-    message = tags.get("otel.status_description") or ""
-    for entry in span.get("logs", []):
-        fields = {f["key"]: f["value"] for f in entry.get("fields", [])}
-        message = message or fields.get("exception.message", "")
+def _rfc3339(moment: datetime) -> str:
+    return moment.astimezone(UTC).strftime("%Y-%m-%dT%H:%M:%S.%fZ")
+
+
+def _attributes(item: dict[str, Any]) -> dict[str, str]:
+    """OpenTelemetry stores each value under its type: {"stringValue": "x"}."""
+    return {
+        entry["key"]: str(next(iter(entry.get("value", {}).values()), ""))
+        for entry in item.get("attributes", [])
+    }
+
+
+def parse_span(span: dict[str, Any], service: str) -> SpanRecord:
+    """Read one span in OpenTelemetry's JSON format."""
+    status = span.get("status", {})
+    message = status.get("message", "")
+    for event in span.get("events", []):
+        message = message or _attributes(event).get("exception.message", "")
+    start = int(span["startTimeUnixNano"])
     return SpanRecord(
-        trace_id=span["traceID"],
-        span_id=span["spanID"],
-        parent_id=parent,
-        service=processes[span["processID"]]["serviceName"],
-        operation=span["operationName"],
-        start=datetime.fromtimestamp(span["startTime"] / 1_000_000, UTC),
-        duration_ms=span["duration"] / 1000,
-        error=tags.get("otel.status_code") == "ERROR" or str(tags.get("error")).lower() == "true",
-        message=str(message),
+        trace_id=span["traceId"],
+        span_id=span["spanId"],
+        parent_id=span.get("parentSpanId") or None,
+        service=service,
+        operation=span["name"],
+        start=datetime.fromtimestamp(start / 1_000_000_000, UTC),
+        duration_ms=(int(span["endTimeUnixNano"]) - start) / 1_000_000,
+        error=status.get("code") in (2, "STATUS_CODE_ERROR"),
+        message=message,
     )
 
 

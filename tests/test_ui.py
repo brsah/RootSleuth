@@ -186,7 +186,9 @@ def test_nothing_is_shown_before_the_sign_in(api: FakeApi) -> None:
     page = open_page(api, role=None, alert="AL-1012")
     assert labels(page) == ["Use demo login", "Sign in"]
     assert "Payment broke." not in [text.value for text in page.text]
-    assert page.code[0].value == "demo / public-demo-password"
+    everything = str(page.main)
+    assert DEMO["password"] not in everything
+    assert "github" not in everything.lower()
 
 
 def test_demo_login_with_one_click(api: FakeApi) -> None:
@@ -194,6 +196,7 @@ def test_demo_login_with_one_click(api: FakeApi) -> None:
     assert not page.exception
     assert page.header[0].value == "Dashboard"
     assert page.session_state["user"]["role"] == "demo"
+    assert page.sidebar.text[0].value == "Signed in as demo"
 
 
 def test_sign_in_and_out(api: FakeApi) -> None:
@@ -213,7 +216,8 @@ def test_sign_in_and_out(api: FakeApi) -> None:
 def test_every_alert_can_be_investigated(api: FakeApi) -> None:
     page = open_page(api, page="alerts")
     assert labels(page).count("Investigate") + labels(page).count("Investigate again") == 10
-    page.number_input[0].set_value(2).run()
+    page.session_state["alert-page"] = 2
+    page.run()
     assert labels(page).count("Investigate") == 2
     button(page, "Investigate").click().run()
     assert not page.exception

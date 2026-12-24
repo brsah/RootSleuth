@@ -57,7 +57,7 @@ Open <http://localhost:8501>, sign in, choose an alert and select **Investigate*
 | Account | Can do | Created by |
 |---|---|---|
 | Yours | Read, add alerts, investigate, accept or reject reports | `make user NAME=asha` |
-| `demo` | Read alerts and finished reports only | `DEMO_PASSWORD` in `.env`; the sign-in page shows it to everyone |
+| `demo` | Read alerts and finished reports only | `DEMO_PASSWORD` in `.env`; visitors sign in with one click on **Use demo login** |
 
 The API checks every request, not only the page. Every alert is saved with a number such as `AL-1001`. `make seed` adds the 50 simulated ones.
 
@@ -181,13 +181,15 @@ gcloud compute ssh rootsleuth --zone=us-central1-a -- -L 8501:localhost:8501 -L 
 
 ```bash
 git clone --branch 3.2.0 --depth 1 https://github.com/open-telemetry/opentelemetry-demo.git ~/opentelemetry-demo
-(cd ~/opentelemetry-demo && make start)
+echo 'DEMO_VERSION=3.2.0' >> ~/opentelemetry-demo/.env.override     # not the newest images
+cp ~/RootSleuth/deploy/faults/compose.extras.yaml ~/opentelemetry-demo/   # roomier memory limits
+(cd ~/opentelemetry-demo && make start)     # run it again if Kafka was too slow the first time
 cd ~/RootSleuth && make up-live && make doctor-live
 python3 -m deploy.faults.inject start payment-release     # break something
 python3 -m deploy.faults.inject stop                      # repair it
 ```
 
-About 8 minutes after breaking something, open **Live alert** in the web page. The baseline needs about 70 minutes of normal traffic first.
+About 8 minutes after breaking something, sign in and add an alert with **Alerts → New alert**, then choose **Investigate**. The baseline needs about 70 minutes of normal traffic first.
 
 Stop the VM when you're done: `gcloud compute instances stop rootsleuth --zone=us-central1-a`.
 

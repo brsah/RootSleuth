@@ -1,0 +1,92 @@
+/* Styles on top of .streamlit/config.toml. A container with key="x" gets the class st-key-x. */
+
+/* --- Shared --------------------------------------------------------------- */
+[data-testid="stApp"] { background: #f4f7f5; }
+[data-testid="stHeader"] { background: transparent; }
+[data-testid="stMainBlockContainer"] { max-width: 1240px; padding: 2.4rem 2.5rem 4rem; }
+[data-testid="stHeading"] h2 { font-size: 1.85rem; font-weight: 700; letter-spacing: -0.02em; line-height: 1.25; padding: 0; }
+[data-testid="stHeading"] h3 { font-size: 1.15rem; font-weight: 650; letter-spacing: -0.01em; }
+[data-testid="stHeaderActionElements"] { display: none; }
+[data-testid="stText"] { font-family: inherit; white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.5; }
+
+.st-key-page-head { padding-bottom: 0.5rem; gap: 0.35rem; }
+.st-key-page-head [data-testid="stMarkdownContainer"], .st-key-page-head [data-testid="stCaptionContainer"] { margin-bottom: 0; }
+.st-key-page-head [data-testid="stCaptionContainer"] { font-size: 0.98rem; }
+
+[class*="st-key-card-"], [data-testid="stMetric"], [data-testid="stForm"] {
+  background: #ffffff;
+  border: 1px solid #d9e2de;
+  border-radius: 14px;
+  box-shadow: 0 1px 2px rgba(12, 36, 30, 0.04), 0 6px 18px -12px rgba(12, 36, 30, 0.18);
+}
+[class*="st-key-card-"] { padding: 1.1rem 1.25rem; }
+[data-testid="stTextInputRootElement"], [data-testid="stTextInputRootElement"] input,
+[data-testid="stTextAreaRootElement"], [data-testid="stTextAreaRootElement"] textarea,
+[data-testid="stSelectbox"] div:has(> input) { background-color: #ffffff; }
+[data-testid="stAlertContainer"] { border-radius: 12px; }
+[data-testid="stButton"] button, [data-testid="stFormSubmitButton"] button { font-weight: 600; transition: background-color 0.15s, border-color 0.15s, box-shadow 0.15s; }
+button[kind="primary"]:not(:disabled), button[kind="primaryFormSubmit"]:not(:disabled) { box-shadow: 0 6px 14px -8px rgba(14, 122, 95, 0.9); }
+button:focus-visible { outline: 3px solid rgba(14, 122, 95, 0.45); outline-offset: 2px; }
+
+/* --- Sidebar -------------------------------------------------------------- */
+[data-testid="stSidebar"] { border-right: 0; }
+[data-testid="stSidebarHeader"] { height: 1.6rem; min-height: 0; padding-block: 0.6rem 0; margin-bottom: 0.6rem; }
+.brand { display: flex; align-items: center; gap: 0.7rem; padding: 0.2rem 0 1.1rem; }
+.brand img { width: 36px; height: 36px; flex: none; }
+.brand span { font-size: 1.28rem; font-weight: 700; letter-spacing: -0.02em; color: #ffffff; }
+.st-key-menu { gap: 0.25rem; }
+.st-key-menu button { justify-content: flex-start; padding: 0.5rem 0.8rem; border: 0; color: #b9cdc5; }
+.st-key-menu button > div { justify-content: flex-start; width: 100%; }
+.st-key-menu button:hover { background: #16382f; color: #ffffff; }
+.st-key-menu button[kind="secondary"] { background: #1d4a3e; color: #ffffff; box-shadow: inset 3px 0 0 #6fdcb8; }
+.st-key-account { border-top: 1px solid #1e463b; margin-top: 1.2rem; padding-top: 1.2rem; }
+
+/* --- Sign in -------------------------------------------------------------- */
+[data-testid="stMainBlockContainer"]:has(.st-key-sign-in) { max-width: none; padding: 0; }
+.st-key-sign-in > [data-testid="stLayoutWrapper"] > [data-testid="stHorizontalBlock"],
+.st-key-sign-in > [data-testid="stHorizontalBlock"] { gap: 0; min-height: 100vh; }
+.st-key-sign-in-picture {
+  min-height: 100vh; justify-content: center; padding: 3rem 4rem;
+  background: radial-gradient(90% 70% at 20% 10%, #1b5243 0%, rgba(27, 82, 67, 0) 70%), #0c241e;
+}
+.hero { color: #ffffff; max-width: 600px; margin: 0 auto; }
+.hero .brand { padding-bottom: 2.2rem; }
+.hero .brand img { width: 44px; height: 44px; }
+.hero .brand span { font-size: 1.6rem; }
+.hero .line { font-size: 2.55rem; line-height: 1.14; font-weight: 700; letter-spacing: -0.03em; margin: 0 0 2.4rem; text-wrap: balance; }
+.hero .trace { width: 100%; height: auto; display: block; }
+.st-key-sign-in-form { min-height: 100vh; justify-content: center; max-width: 400px; margin: 0 auto; padding: 2rem 1rem; }
+.st-key-sign-in-form [data-testid="stHeading"] { padding-bottom: 0.6rem; }
+.st-key-sign-in-form [data-testid="stForm"] { background: transparent; border: 0; box-shadow: none; padding: 0; }
+.st-key-sign-in-form button { min-height: 2.9rem; }
+.or { display: flex; align-items: center; gap: 0.8rem; color: #5d6f68; font-size: 0.9rem; }
+.or::before, .or::after { content: ""; flex: 1; height: 1px; background: #d3ddd8; }
+
+/* --- Dashboard ------------------------------------------------------------ */
+[data-testid="stMetric"] { padding: 1rem 1.15rem; }
+[data-testid="stMetricValue"] { font-size: 2rem; font-weight: 700; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+[data-testid="stMetricLabel"] { color: #51635c; }
+
+/* --- Alerts and reports --------------------------------------------------- */
+[class*="st-key-card-alert-"] { transition: border-color 0.15s, box-shadow 0.15s; }
+[class*="st-key-card-alert-"]:hover { border-color: #9fc4b7; box-shadow: 0 10px 24px -16px rgba(12, 36, 30, 0.45); }
+[class*="st-key-card-alert-critical"] { border-left: 4px solid #d23b3c; }
+[class*="st-key-card-alert-warning"] { border-left: 4px solid #ee9b1e; }
+[class*="st-key-card-alert-info"] { border-left: 4px solid #93a59e; }
+[class*="st-key-card-alert-"] [data-testid="stVerticalBlock"], [class*="st-key-card-review-"] [data-testid="stVerticalBlock"] { gap: 0.3rem; }
+[class*="st-key-title-"] [data-testid="stText"] { font-size: 1.06rem; font-weight: 600; }
+[class*="st-key-quiet-"] [data-testid="stText"] { color: #51635c; font-size: 0.95rem; }
+[class*="st-key-card-outcome-"] { padding: 1.4rem 1.5rem; }
+[class*="st-key-card-outcome-root_cause_found"] { background: #e9f6f0; border-color: #a9d8c6; }
+[class*="st-key-card-outcome-no_fault_found"] { background: #edf3fb; border-color: #bcd2ec; }
+[class*="st-key-card-outcome-inconclusive"] { background: #fdf5e4; border-color: #ecd49b; }
+
+/* --- Phones --------------------------------------------------------------- */
+@media (max-width: 760px) {
+  [data-testid="stMainBlockContainer"] { padding: 3.2rem 1rem 3rem; }
+  .st-key-sign-in-picture { min-height: auto; padding: 1.8rem 1.4rem; }
+  .hero .brand { padding-bottom: 1rem; }
+  .hero .line { font-size: 1.6rem; margin-bottom: 0; }
+  .hero .trace { display: none; }
+  .st-key-sign-in-form { min-height: auto; padding: 1.8rem 1.2rem 3rem; }
+}

@@ -1,0 +1,24 @@
+# Colours and shapes of the web page. src/copilot/ui/style.css adds the rest.
+[theme]
+base = "light"
+primaryColor = "#0e7a5f"
+backgroundColor = "#ffffff"  # cards, tables and inputs; style.css colours the page behind them
+secondaryBackgroundColor = "#eaf0ed"
+textColor = "#14211d"
+borderColor = "#d9e2de"
+linkColor = "#0e7a5f"
+baseRadius = "0.65rem"
+buttonRadius = "0.65rem"
+showWidgetBorder = true
+dataframeBorderColor = "#d9e2de"
+dataframeHeaderBackgroundColor = "#eaf0ed"
+
+[theme.sidebar]
+primaryColor = "#6fdcb8"
+backgroundColor = "#0c241e"
+secondaryBackgroundColor = "#16382f"
+textColor = "#d8e6e0"
+borderColor = "#1e463b"
+
+[client]
+toolbarMode = "minimal"

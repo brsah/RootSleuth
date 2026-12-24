@@ -1,0 +1,18 @@
+# Copy this over the demo's own compose.extras.yaml, which is empty and meant for changes.
+# With the default limits, checkout and product-catalog run out of memory every few minutes and
+# the database slows down. Every recording would then contain incidents that nobody planned.
+services:
+  checkout:
+    environment: [GOMEMLIMIT=80MiB]
+    deploy: {resources: {limits: {memory: 100M}}}
+  product-catalog:
+    environment: [GOMEMLIMIT=80MiB]
+    deploy: {resources: {limits: {memory: 100M}}}
+  shipping:
+    deploy: {resources: {limits: {memory: 60M}}}
+  currency:
+    deploy: {resources: {limits: {memory: 60M}}}
+  valkey-cart:
+    deploy: {resources: {limits: {memory: 60M}}}
+  astronomy-db:
+    deploy: {resources: {limits: {memory: 512M}}}
