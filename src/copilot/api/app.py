@@ -10,14 +10,17 @@ import json
 import re
 from collections.abc import AsyncIterator, Callable
 from contextlib import asynccontextmanager
+from dataclasses import asdict
+from datetime import datetime
 from typing import Annotated, Any, Literal
 
-from fastapi import Depends, FastAPI, Header, HTTPException, Request
+from fastapi import Depends, FastAPI, Header, HTTPException, Query, Request
 from fastapi.responses import StreamingResponse
 from pydantic import Field
 from sqlalchemy import text
 
 from copilot.api.accounts import DEMO_USER, Accounts, Role, SignInLimit, User
+from copilot.api.audit import Action
 from copilot.api.runner import IncidentRunner
 from copilot.api.store import (
     AlreadyReviewed,
@@ -25,6 +28,8 @@ from copilot.api.store import (
     Decision,
     Investigation,
     PostgresStore,
+    Review,
+    Run,
     SavedAlert,
     Status,
     Store,
@@ -33,7 +38,9 @@ from copilot.config import Settings, load_dotenv
 from copilot.graph import queries
 from copilot.obs import log, setup_logging
 from copilot.services import Services
-from copilot.state import Alert, Report, Setup, Strict
+from copilot.state import Alert, FaultType, Outcome, Report, Setup, Strict
+from copilot.vector.models import PastIncidentRow, RunbookChunk
+from copilot.vector.search import search_words
 
 Source = Literal["simulated", "recorded", "live"]
 
@@ -72,6 +79,13 @@ class IncidentCreated(Strict):
     status: Status
 
 
+class ReviewView(Strict):
+    decision: Decision
+    reason: str
+    reviewed_by: str | None
+    at: datetime
+
+
 class IncidentView(Strict):
     id: str
     status: Status
@@ -79,6 +93,52 @@ class IncidentView(Strict):
     report: Report | None
     error: str | None
     started_by: str | None
+    started_at: datetime | None
+    review: ReviewView | None
+
+
+class RunView(Strict):
+    """One investigation in the list of all of them. The report has the details."""
+
+    id: str
+    alert_id: str | None
+    title: str
+    service: str
+    status: Status
+    started_by: str | None
+    started_at: datetime
+    outcome: Outcome | None
+    summary: str | None
+    cause_service: str | None
+    fault_type: FaultType | None
+    confidence: float | None
+    cost: float | None
+    duration_s: float | None
+    review: ReviewView | None
+
+
+class ServiceNode(Strict):
+    name: str
+    kind: Literal["service", "database"]
+    team: str | None
+    depends_on: list[str]
+
+
+Knowledge = Literal["runbooks", "incidents"]
+
+
+class Document(Strict):
+    source: str
+    service: str
+    content: str
+
+
+class AuditView(Strict):
+    at: datetime
+    actor: str
+    action: Action
+    subject: str | None
+    detail: str | None
 
 
 class AlertDetail(AlertView):
@@ -116,6 +176,32 @@ def _view(item: Investigation) -> IncidentView:
         report=item.report,
         error=item.error,
         started_by=item.started_by,
+        started_at=item.started_at,
+        review=_review_view(item.review),
+    )
+
+
+def _review_view(review: Review | None) -> ReviewView | None:
+    return ReviewView(**asdict(review)) if review else None
+
+
+def _run_view(run: Run) -> RunView:
+    return RunView(
+        id=run.id,
+        alert_id=f"AL-{run.alert_id}" if run.alert_id else None,
+        title=run.alert.title,
+        service=run.alert.service,
+        status=run.status,
+        started_by=run.started_by,
+        started_at=run.started_at,
+        outcome=run.outcome,
+        summary=run.summary,
+        cause_service=run.cause.service if run.cause else None,
+        fault_type=run.cause.fault_type if run.cause else None,
+        confidence=run.cause.confidence if run.cause else None,
+        cost=run.stats.cost if run.stats else None,
+        duration_s=run.stats.duration_s if run.stats else None,
+        review=_review_view(run.review),
     )
 
 
@@ -295,6 +381,10 @@ def create_app(
             raise HTTPException(409, "This alert is already being investigated") from exc
         return IncidentCreated(id=incident_id, status="running")
 
+    @app.get("/incidents")
+    async def runs(user: Reader, store: StoreDep) -> list[RunView]:
+        return [_run_view(run) for run in await asyncio.to_thread(store.runs)]
+
     @app.get("/incidents/{incident_id}")
     async def get(incident_id: str, user: Reader, store: StoreDep) -> IncidentView:
         item = await asyncio.to_thread(store.get, incident_id)
@@ -360,6 +450,41 @@ def create_app(
         updated = await asyncio.to_thread(store.get, incident_id)
         assert updated is not None
         return _view(updated)
+
+    # --- Background information -----------------------------------------------------
+
+    @app.get("/topology")
+    async def topology(user: Reader, services: ServicesDep) -> list[ServiceNode]:
+        def read() -> list[dict[str, Any]]:
+            return services.graph.read(queries.SERVICE_MAP, system=services.topology.system)
+
+        try:
+            rows = await asyncio.to_thread(read)
+        except Exception as exc:
+            log.warning("topology_failed", extra={"fields": {"error": type(exc).__name__}})
+            raise HTTPException(503, "The service map is not available now") from exc
+        return [ServiceNode.model_validate(row) for row in rows]
+
+    @app.get("/knowledge")
+    async def knowledge(
+        user: Reader,
+        services: ServicesDep,
+        kind: Knowledge = "runbooks",
+        query: Annotated[str, Query(max_length=200)] = "",
+    ) -> list[Document]:
+        """Keyword search, so visitors can't spend anything on embeddings."""
+        table = RunbookChunk if kind == "runbooks" else PastIncidentRow
+        rows = await asyncio.to_thread(search_words, services.reader, table, query, 30)
+        return [
+            Document(source=row["source_id"], service=row["service"], content=row["content"])
+            for row in rows
+        ]
+
+    @app.get("/audit")
+    async def audit_trail(user: Reader, store: StoreDep) -> list[AuditView]:
+        """The public demo account doesn't see who signed in."""
+        events = await asyncio.to_thread(store.audit, include_accounts=user.role == "user")
+        return [AuditView(**asdict(event)) for event in events]
 
     return app
 

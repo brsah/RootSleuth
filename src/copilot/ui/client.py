@@ -92,6 +92,18 @@ class ApiClient:
     def services(self) -> list[str]:
         return list(self._json("GET", "/services"))
 
+    def runs(self) -> list[dict[str, Any]]:
+        return list(self._json("GET", "/incidents"))
+
+    def service_map(self) -> list[dict[str, Any]]:
+        return list(self._json("GET", "/topology"))
+
+    def knowledge(self, kind: str, query: str) -> list[dict[str, Any]]:
+        return list(self._json("GET", "/knowledge", params={"kind": kind, "query": query}))
+
+    def audit(self) -> list[dict[str, Any]]:
+        return list(self._json("GET", "/audit"))
+
     def alerts(self) -> list[dict[str, Any]]:
         return list(self._json("GET", "/alerts"))
 

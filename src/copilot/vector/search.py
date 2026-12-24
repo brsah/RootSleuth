@@ -100,6 +100,26 @@ def search_knowledge(
         return _fetch(connection, table, ids[:limit])
 
 
+def search_words(
+    engine: Engine, table: KnowledgeTable, query: str, limit: int
+) -> list[dict[str, Any]]:
+    """Full-text search only, so it needs no embedding and costs nothing. No words: list all."""
+    words = to_or_query(query)
+    with engine.connect() as connection:
+        if words:
+            tsquery = func.to_tsquery("english", words)
+            found = (
+                select(table.id)
+                .where(table.tsv.bool_op("@@")(tsquery))
+                .order_by(func.ts_rank_cd(table.tsv, tsquery).desc(), table.id)
+            )
+        elif query.strip():
+            return []
+        else:
+            found = select(table.id).order_by(table.source_id, table.id)
+        return _fetch(connection, table, connection.scalars(found.limit(limit)).all())
+
+
 def get_log_template(
     engine: Engine, scenario_id: str, template_id: int, samples: int
 ) -> dict[str, Any] | None:

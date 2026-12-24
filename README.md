@@ -61,6 +61,18 @@ Open <http://localhost:8501>, sign in, choose an alert and select **Investigate*
 
 The API checks every request, not only the page. Every alert is saved with a number such as `AL-1001`. `make seed` adds the 50 simulated ones.
 
+### Pages
+
+| Page | Shows |
+|---|---|
+| Dashboard | Totals, causes found, average time and cost |
+| Alerts | Every alert, its reports, and a map of where the fault starts |
+| Investigations | Every run with its answer, confidence and cost |
+| Reviews | Reports waiting for a decision, and past decisions |
+| Service map | What each service needs, and what breaks if it fails |
+| Knowledge | Runbooks and past incidents |
+| Audit trail | Who changed something, and when, without IP addresses |
+
 ### Choose the model
 
 Set `LLM_PROVIDER` in `.env`, then run `make up` again.
@@ -96,9 +108,13 @@ Claude Opus 5.6 needs 30-day data retention on your Anthropic organization. If C
 | `GET /alerts`, `/alerts/{id}` | All alerts, or one with its investigations |
 | `POST /alerts` | Save a new alert |
 | `POST /incidents` | Investigate with `{"alert_id": "AL-1001"}` |
+| `GET /incidents` | All investigations |
 | `GET /incidents/{id}` | Status and report |
 | `GET /incidents/{id}/stream` | Live progress as server-sent events |
 | `POST /incidents/{id}/review` | `{"decision": "accept", "reason": "..."}` |
+| `GET /topology` | Services and what they need |
+| `GET /knowledge?query=memory` | Free keyword search in runbooks, or past incidents with `kind=incidents` |
+| `GET /audit` | Who changed something, and when |
 | `GET /health` | Database status, no sign-in needed |
 
 Accepted answers become past incidents that later investigations can find.

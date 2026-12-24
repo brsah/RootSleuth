@@ -142,6 +142,19 @@ class SessionRow(Base):
     expires_at: Mapped[datetime]
 
 
+class AuditRow(Base):
+    """Who signed in or changed something, and when. The app only adds rows."""
+
+    __tablename__ = "audit_events"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    ts: Mapped[datetime]
+    actor: Mapped[str] = mapped_column(String(50))
+    action: Mapped[str] = mapped_column(String(40))
+    subject: Mapped[str | None] = mapped_column(String(100))
+    detail: Mapped[str | None] = mapped_column(Text)
+
+
 class AlertRow(Base):
     """Every alert, shown as AL-<id>. `scenario_id` is empty for alerts that a user added."""
 

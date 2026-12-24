@@ -94,13 +94,23 @@ DELETE_INCIDENTS_EXCEPT: LiteralString = """
 MATCH (i:Incident) WHERE NOT i.id IN $keep DETACH DELETE i
 """
 
-# --- Read-only queries used by the topology and evidence tools ----------------
+# --- Read-only queries used by the tools and the API ---------------------------
 
 PING: LiteralString = "RETURN 1 AS ok"
 
 LIST_SERVICES: LiteralString = """
 MATCH (n {system: $system}) WHERE n:Service OR n:Database
 RETURN n.name AS name ORDER BY name
+"""
+
+SERVICE_MAP: LiteralString = """
+MATCH (n {system: $system}) WHERE n:Service OR n:Database
+OPTIONAL MATCH (team:Team)-[:OWNS]->(n)
+OPTIONAL MATCH (n)-[:DEPENDS_ON]->(d)
+WITH n, team, d ORDER BY d.name
+RETURN n.name AS name, CASE WHEN n:Database THEN 'database' ELSE 'service' END AS kind,
+       team.name AS team, collect(d.name) AS depends_on
+ORDER BY name
 """
 
 DEPENDENCIES: LiteralString = """

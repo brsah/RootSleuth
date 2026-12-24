@@ -1,4 +1,4 @@
-"""Stores alerts, investigations and reviews."""
+"""Stores alerts, investigations and reviews, and records each change in the audit trail."""
 
 from __future__ import annotations
 
@@ -13,12 +13,14 @@ from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from copilot.state import Alert, Hypothesis, Report
+from copilot.api import audit
+from copilot.state import Alert, Hypothesis, Outcome, Report, RunStats
 from copilot.vector.models import AlertRow, InvestigationRow, ReviewRow
 
 Status = Literal["running", "done", "failed", "accepted", "rejected"]
 Decision = Literal["accept", "reject"]
 MAX_ALERTS = 500
+MAX_RUNS = 500
 
 
 @dataclass(frozen=True)
@@ -33,6 +35,14 @@ class SavedAlert:
 
 
 @dataclass(frozen=True)
+class Review:
+    decision: Decision
+    reason: str
+    reviewed_by: str | None
+    at: datetime
+
+
+@dataclass(frozen=True)
 class Investigation:
     id: str
     status: Status
@@ -41,6 +51,25 @@ class Investigation:
     error: str | None = None
     alert_id: int | None = None
     started_by: str | None = None
+    started_at: datetime | None = None
+    review: Review | None = None
+
+
+@dataclass(frozen=True)
+class Run:
+    """One line in the list of all investigations, without the full report."""
+
+    id: str
+    alert_id: int | None
+    alert: Alert
+    status: Status
+    started_by: str | None
+    started_at: datetime
+    outcome: Outcome | None = None
+    summary: str | None = None
+    cause: Hypothesis | None = None  # the accepted one, or else the most likely one
+    stats: RunStats | None = None
+    review: Review | None = None
 
 
 class AlreadyReviewed(RuntimeError):
@@ -59,6 +88,10 @@ class Store(Protocol):
     def alert(self, alert_id: int) -> SavedAlert | None: ...
 
     def investigations(self, alert_id: int) -> list[Investigation]: ...
+
+    def runs(self) -> list[Run]: ...
+
+    def audit(self, *, include_accounts: bool) -> list[audit.AuditEvent]: ...
 
     def create(self, incident_id: str, saved: SavedAlert, started_by: str) -> None: ...
 
@@ -87,9 +120,11 @@ class PostgresStore:
     def add_alert(self, alert: Alert, created_by: str) -> int:
         values = _alert_values(alert) | {"created_by": created_by}
         with Session(self._engine) as session, session.begin():
-            return session.execute(
+            number = session.execute(
                 insert(AlertRow).values(values).returning(AlertRow.id)
             ).scalar_one()
+            audit.record(session, created_by, "alert_added", f"AL-{number}", alert.title)
+            return number
 
     def add_scenarios(self, alerts: Sequence[tuple[str, Alert]]) -> int:
         """Save the alerts of scenarios that are not saved yet. Existing ones keep their number."""
@@ -137,14 +172,45 @@ class PostgresStore:
     # --- Investigations ---------------------------------------------------------
 
     def investigations(self, alert_id: int) -> list[Investigation]:
+        return self._investigations(InvestigationRow.alert_id == alert_id)
+
+    def _investigations(self, condition: Any) -> list[Investigation]:
         query = (
-            select(InvestigationRow)
-            .where(InvestigationRow.alert_id == alert_id)
+            select(InvestigationRow, ReviewRow)
+            .outerjoin(ReviewRow, ReviewRow.incident_id == InvestigationRow.id)
+            .where(condition)
             .order_by(InvestigationRow.created_at.desc())
             .limit(20)
         )
         with Session(self._engine) as session:
-            return [_to_investigation(row) for row in session.scalars(query)]
+            return [_to_investigation(row, review) for row, review in session.execute(query)]
+
+    def runs(self) -> list[Run]:
+        """The newest investigations of all alerts."""
+        report = InvestigationRow.report
+        query = (
+            select(
+                InvestigationRow.id,
+                InvestigationRow.alert_id,
+                InvestigationRow.alert,
+                InvestigationRow.status,
+                InvestigationRow.started_by,
+                InvestigationRow.created_at,
+                report["outcome"].astext.label("outcome"),
+                report["summary"].astext.label("summary"),
+                report["hypotheses"][0].label("cause"),
+                report["stats"].label("stats"),
+                ReviewRow,
+            )
+            .outerjoin(ReviewRow, ReviewRow.incident_id == InvestigationRow.id)
+            .order_by(InvestigationRow.created_at.desc())
+            .limit(MAX_RUNS)
+        )
+        with Session(self._engine) as session:
+            return [_to_run(row) for row in session.execute(query)]
+
+    def audit(self, *, include_accounts: bool) -> list[audit.AuditEvent]:
+        return audit.read(self._engine, include_accounts=include_accounts)
 
     def create(self, incident_id: str, saved: SavedAlert, started_by: str) -> None:
         """A unique index allows one running investigation per alert."""
@@ -162,12 +228,13 @@ class PostgresStore:
                         updated_at=now,
                     )
                 )
+                audit.record(session, started_by, "investigation_started", f"AL-{saved.id}")
         except IntegrityError as exc:
             raise AlreadyRunning(saved.id) from exc
 
     def finish(self, incident_id: str, report: Report | None, error: str | None) -> None:
         with Session(self._engine) as session, session.begin():
-            session.execute(
+            alert_id = session.scalar(
                 update(InvestigationRow)
                 .where(InvestigationRow.id == incident_id)
                 .values(
@@ -176,12 +243,18 @@ class PostgresStore:
                     error=error,
                     updated_at=datetime.now(UTC),
                 )
+                .returning(InvestigationRow.alert_id)
+            )
+            audit.record(
+                session,
+                audit.SYSTEM,
+                "investigation_finished" if report else "investigation_failed",
+                _subject(alert_id, incident_id),
+                report.summary if report else error,
             )
 
     def get(self, incident_id: str) -> Investigation | None:
-        with Session(self._engine) as session:
-            row = session.get(InvestigationRow, incident_id)
-            return _to_investigation(row) if row else None
+        return next(iter(self._investigations(InvestigationRow.id == incident_id)), None)
 
     def review(
         self,
@@ -198,7 +271,7 @@ class PostgresStore:
                 update(InvestigationRow)
                 .where(InvestigationRow.id == incident_id, InvestigationRow.status == "done")
                 .values(status=f"{decision}ed", updated_at=now)
-                .returning(InvestigationRow.id)
+                .returning(InvestigationRow.alert_id)
             ).all()
             if not changed:
                 raise AlreadyReviewed(incident_id)
@@ -212,16 +285,27 @@ class PostgresStore:
                     ts=now,
                 )
             )
+            audit.record(
+                session,
+                reviewed_by,
+                "report_accepted" if decision == "accept" else "report_rejected",
+                _subject(changed[0].alert_id, incident_id),
+                reason,
+            )
 
     def fail_interrupted(self) -> int:
         """Mark runs that a restart cut off, so nobody waits for them."""
+        error = "The API restarted during this run"
         with Session(self._engine) as session, session.begin():
             rows = session.execute(
                 update(InvestigationRow)
                 .where(InvestigationRow.status == "running")
-                .values(status="failed", error="The API restarted during this run")
-                .returning(InvestigationRow.id)
+                .values(status="failed", error=error)
+                .returning(InvestigationRow.id, InvestigationRow.alert_id)
             ).all()
+            for row in rows:
+                subject = _subject(row.alert_id, row.id)
+                audit.record(session, audit.SYSTEM, "investigation_failed", subject, error)
             return len(rows)
 
 
@@ -233,7 +317,36 @@ def _to_alert(row: AlertRow) -> Alert:
     return Alert.model_validate({name: getattr(row, name) for name in Alert.model_fields})
 
 
-def _to_investigation(row: InvestigationRow) -> Investigation:
+def _subject(alert_id: int | None, incident_id: str) -> str:
+    return f"AL-{alert_id}" if alert_id else incident_id
+
+
+def _to_review(row: ReviewRow | None) -> Review | None:
+    if row is None:
+        return None
+    decision: Decision = "accept" if row.decision == "accept" else "reject"
+    return Review(decision, row.reason, row.reviewed_by, row.ts)
+
+
+def _to_run(row: Any) -> Run:
+    accepted = row.ReviewRow.hypothesis if row.ReviewRow else None
+    cause = accepted or row.cause
+    return Run(
+        id=row.id,
+        alert_id=row.alert_id,
+        alert=Alert.model_validate(row.alert),
+        status=row.status,
+        started_by=row.started_by,
+        started_at=row.created_at,
+        outcome=Outcome(row.outcome) if row.outcome else None,
+        summary=row.summary,
+        cause=Hypothesis.model_validate(cause) if cause else None,
+        stats=RunStats.model_validate(row.stats) if row.stats else None,
+        review=_to_review(row.ReviewRow),
+    )
+
+
+def _to_investigation(row: InvestigationRow, review: ReviewRow | None) -> Investigation:
     return Investigation(
         id=row.id,
         status=row.status,  # type: ignore[arg-type]
@@ -242,4 +355,6 @@ def _to_investigation(row: InvestigationRow) -> Investigation:
         error=row.error,
         alert_id=row.alert_id,
         started_by=row.started_by,
+        started_at=row.created_at,
+        review=_to_review(review),
     )

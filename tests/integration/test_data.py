@@ -141,6 +141,7 @@ def test_every_runbook_can_be_found_by_its_title(services: Services, ctx: ToolCo
         "SELECT * FROM users",
         "SELECT * FROM sessions",
         "SELECT * FROM alerts",
+        "SELECT * FROM audit_events",
     ],
 )
 def test_the_tool_account_cannot_change_postgres(services: Services, statement: str) -> None:

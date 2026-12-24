@@ -251,6 +251,24 @@ def test_alert_to_accepted_review(services: Services) -> None:
         assert (detail["status"], detail["source"]) == ("accepted", "simulated")
         assert detail["summary"] == detail["investigations"][0]["report"]["summary"]
         assert detail["investigations"][0]["started_by"] == "asha"
+        run = client.runs()[0]
+        assert (run["alert_id"], run["cause_service"]) == (f"AL-{number}", "payment")
+        assert (run["review"]["decision"], run["review"]["reviewed_by"]) == ("accept", "asha")
+        assert run["cost"] is not None
+        actions = [event["action"] for event in client.audit()[:4]]
+        assert actions == [
+            "report_accepted",
+            "investigation_finished",
+            "investigation_started",
+            "signed_in",
+        ]
+        nodes = {node["name"]: node for node in client.service_map()}
+        assert "payment" in nodes["checkout"]["depends_on"]
+        assert (nodes["kafka"]["kind"], nodes["kafka"]["team"]) == ("database", None)
+        assert "memory" in client.knowledge("runbooks", "memory growth")[0]["content"].lower()
+        assert len(client.knowledge("runbooks", "")) > len(client.knowledge("runbooks", "kafka"))
+        assert client.knowledge("incidents", "zzzz") == []
+        assert client.knowledge("incidents", "!!") == []
         added = client.add_alert(
             {"title": "t", "service": "cart", "starts_at": "2026-09-01T12:00:00Z"}
         )
@@ -281,3 +299,13 @@ def test_store_survives_a_restart(services: Services) -> None:
     store.create("second", saved, "asha")
     store.finish("second", None, "stopped")
     assert [run.id for run in store.investigations(saved.id)] == ["second", "cut-off"]
+    assert [run.id for run in store.runs()[:2]] == ["second", "cut-off"]
+    trail = store.audit(include_accounts=False)[:5]
+    assert {event.subject for event in trail} == {f"AL-{saved.id}"}
+    assert [(event.actor, event.action) for event in trail] == [
+        ("system", "investigation_failed"),
+        ("asha", "investigation_started"),
+        ("system", "investigation_failed"),
+        ("asha", "investigation_started"),
+        ("asha", "alert_added"),
+    ]

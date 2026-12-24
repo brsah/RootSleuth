@@ -5,7 +5,7 @@ from __future__ import annotations
 import time
 from collections.abc import Iterator
 from dataclasses import replace
-from datetime import timedelta
+from datetime import UTC, datetime, timedelta
 from types import SimpleNamespace
 from typing import Any, cast
 
@@ -19,11 +19,14 @@ from sqlalchemy.pool import StaticPool
 from copilot.api import accounts as accounts_module
 from copilot.api.accounts import Accounts, SignInLimit
 from copilot.api.app import create_app
+from copilot.api.audit import ACCOUNT_ACTIONS, AuditEvent, read
 from copilot.api.store import (
     AlreadyReviewed,
     AlreadyRunning,
     Decision,
     Investigation,
+    Review,
+    Run,
     SavedAlert,
 )
 from copilot.config import Settings
@@ -34,6 +37,7 @@ from copilot.ui.client import ApiClient, SignedOut, parse_sse
 from copilot.vector.models import Base
 
 LIVE = {"title": "t", "service": "checkout", "starts_at": "2026-09-01T12:00:00Z"}
+STARTED = datetime(2026, 9, 1, 12, tzinfo=UTC)
 PASSWORD = "a-long-test-password"
 DEMO_PASSWORD = "public-demo-password"
 
@@ -57,6 +61,30 @@ class MemoryStore:
 
     def investigations(self, alert_id: int) -> list[Investigation]:
         return [item for item in self.items.values() if item.alert_id == alert_id]
+
+    def runs(self) -> list[Run]:
+        return [
+            Run(
+                item.id,
+                item.alert_id,
+                item.alert,
+                item.status,
+                item.started_by,
+                STARTED,
+                outcome=item.report.outcome if item.report else None,
+                summary=item.report.summary if item.report else None,
+                cause=next(iter(item.report.hypotheses), None) if item.report else None,
+                stats=item.report.stats if item.report else None,
+                review=item.review,
+            )
+            for item in self.items.values()
+        ]
+
+    def audit(self, *, include_accounts: bool) -> list[AuditEvent]:
+        events = [AuditEvent(STARTED, "asha", "alert_added", "AL-1001", "t")]
+        if include_accounts:
+            events.append(AuditEvent(STARTED, "asha", "signed_in", None, None))
+        return events
 
     def create(self, incident_id: str, saved: SavedAlert, started_by: str) -> None:
         if any(item.status == "running" for item in self.investigations(saved.id)):
@@ -85,7 +113,8 @@ class MemoryStore:
         if self.items[incident_id].status != "done":
             raise AlreadyReviewed
         status: Any = f"{decision}ed"
-        self.items[incident_id] = replace(self.items[incident_id], status=status)
+        review = Review(decision, reason, reviewed_by, STARTED)
+        self.items[incident_id] = replace(self.items[incident_id], status=status, review=review)
         self.reviews.append((incident_id, decision, reason, reviewed_by))
 
     def fail_interrupted(self) -> int:
@@ -158,7 +187,7 @@ def accounts() -> Accounts:
     engine = create_engine(
         "sqlite://", poolclass=StaticPool, connect_args={"check_same_thread": False}
     )
-    tables = [Base.metadata.tables[name] for name in ("users", "sessions")]
+    tables = [Base.metadata.tables[name] for name in ("users", "sessions", "audit_events")]
     Base.metadata.create_all(engine, tables=tables)
     accounts = Accounts(engine)
     accounts.save("asha", PASSWORD, "user")
@@ -357,6 +386,10 @@ READING = {
     ("GET", "/services"),
     ("GET", "/alerts"),
     ("GET", "/alerts/{alert_id}"),
+    ("GET", "/incidents"),
+    ("GET", "/topology"),
+    ("GET", "/knowledge"),
+    ("GET", "/audit"),
     ("GET", "/incidents/{incident_id}"),
     ("GET", "/incidents/{incident_id}/stream"),
 }
@@ -461,3 +494,60 @@ def test_the_page_notices_an_ended_session() -> None:
     with pytest.raises(RuntimeError) as error:
         api.sign_in("a", "b")
     assert not isinstance(error.value, SignedOut)
+
+
+# --- Lists and background information -------------------------------------------------
+
+
+def test_the_list_of_investigations(client: TestClient) -> None:
+    incident_id = start(client)
+    finished(client, incident_id)
+    body = {"decision": "reject", "reason": "wrong service"}
+    assert client.post(f"/incidents/{incident_id}/review", json=body).status_code == 200
+    run = client.get("/incidents").json()[0]
+    assert (run["id"], run["alert_id"], run["status"]) == (incident_id, "AL-1001", "rejected")
+    assert (run["started_by"], run["summary"]) == ("asha", "done")
+    assert run["review"]["reason"] == "wrong service"
+    assert client.get(f"/incidents/{incident_id}").json()["review"]["reviewed_by"] == "asha"
+
+
+def test_the_audit_trail_records_sign_ins_without_addresses(
+    visitor: TestClient, accounts: Accounts
+) -> None:
+    address = {"X-Forwarded-For": "203.0.113.7"}
+    wrong = {"username": "asha", "password": "wrong"}
+    assert visitor.post("/login", json=wrong, headers=address).status_code == 401
+    # The name of an unknown account could be a password typed in the wrong field.
+    unknown = {"username": "my-secret", "password": "x"}
+    assert visitor.post("/login", json=unknown, headers=address).status_code == 401
+    visitor.post("/logout", headers=sign_in(visitor, "asha", PASSWORD))
+    events = read(accounts._engine, include_accounts=True)
+    assert [event.action for event in reversed(events)] == [
+        "account_saved",
+        "sign_in_failed",
+        "signed_in",
+        "signed_out",
+    ]
+    assert "203.0.113.7" not in str(events)
+    assert "my-secret" not in str(events)
+    assert read(accounts._engine, include_accounts=False) == []
+
+
+def test_the_demo_account_does_not_see_sign_ins(client: TestClient) -> None:
+    mine = {event["action"] for event in client.get("/audit").json()}
+    assert mine == {"alert_added", "signed_in"}
+    headers = sign_in(client, "demo", DEMO_PASSWORD)
+    public = {event["action"] for event in client.get("/audit", headers=headers).json()}
+    assert public == {"alert_added"}
+    assert not public & set(ACCOUNT_ACTIONS)
+
+
+def test_a_missing_graph_database_is_explained(client: TestClient) -> None:
+    response = client.get("/topology")
+    assert response.status_code == 503
+    assert response.json() == {"detail": "The service map is not available now"}
+
+
+def test_knowledge_rejects_bad_searches(client: TestClient) -> None:
+    assert client.get("/knowledge", params={"kind": "logs"}).status_code == 422
+    assert client.get("/knowledge", params={"query": "x" * 201}).status_code == 422

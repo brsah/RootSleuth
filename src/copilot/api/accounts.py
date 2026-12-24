@@ -18,6 +18,7 @@ from typing import Literal
 from sqlalchemy import Engine, delete, select
 from sqlalchemy.orm import Session
 
+from copilot.api import audit
 from copilot.vector.models import SessionRow, UserRow
 
 Role = Literal["demo", "user"]
@@ -73,6 +74,8 @@ class Accounts:
                     created_at=datetime.now(UTC),
                 )
             )
+            if role != "demo":  # the demo account is saved again at every start
+                audit.record(session, audit.SYSTEM, "account_saved", username)
 
     def set_demo(self, password: str) -> None:
         """Make the demo account match the settings. No password means no demo account."""
@@ -90,6 +93,7 @@ class Accounts:
                 hash_password(password)  # takes as long, so the time doesn't reveal valid names
                 return None
             if not check_password(password, row.password_hash):
+                audit.record(session, username, "sign_in_failed")
                 return None
             now = datetime.now(UTC)
             session.execute(delete(SessionRow).where(SessionRow.expires_at < now))
@@ -99,6 +103,7 @@ class Accounts:
                     token_hash=_digest(token), username=username, expires_at=now + SESSION_LENGTH
                 )
             )
+            audit.record(session, username, "signed_in")
             return token, _to_user(row)
 
     def user(self, token: str) -> User | None:
@@ -114,7 +119,10 @@ class Accounts:
 
     def sign_out(self, token: str) -> None:
         with Session(self._engine) as session, session.begin():
-            session.execute(delete(SessionRow).where(SessionRow.token_hash == _digest(token)))
+            row = session.get(SessionRow, _digest(token))
+            if row is not None:
+                audit.record(session, row.username, "signed_out")
+                session.delete(row)
 
 
 def _to_user(row: UserRow) -> User:
