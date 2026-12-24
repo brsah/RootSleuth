@@ -29,7 +29,7 @@ tests/
 ## Commands
 Defined in the `Makefile`. Run `make help` for the full list and keep this one current.
 - `make install` installs Python and all packages
-- `make up` starts services, `make up-live` also connects to a running demo, `make down` stops them
+- `make up` starts services (with a public web page if `.env` has `DEMO_DOMAIN`), `make up-live` also connects to a running demo, `make down` stops them
 - `make model` downloads the Ollama model from `.env` (`make up` does this too)
 - `make seed` loads graph and vector data
 - `make doctor` checks connections, `make doctor-live` also checks the demo's telemetry

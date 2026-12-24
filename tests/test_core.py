@@ -56,7 +56,7 @@ def test_dotenv_does_not_override(tmp_path: Path, monkeypatch: pytest.MonkeyPatc
 def test_env_example_lists_only_real_settings() -> None:
     known = {name.upper() for name in Settings.model_fields}
     known |= {"ANTHROPIC_API_KEY", "POSTGRES_PASSWORD", "POSTGRES_RO_PASSWORD"}
-    known |= {"LANGFUSE_PUBLIC_KEY", "LANGFUSE_SECRET_KEY", "LANGFUSE_BASE_URL"}
+    known |= {"LANGFUSE_PUBLIC_KEY", "LANGFUSE_SECRET_KEY", "LANGFUSE_BASE_URL", "DEMO_DOMAIN"}
     lines = (ROOT / ".env.example").read_text(encoding="utf-8").splitlines()
     names = {line.lstrip("# ").split("=")[0] for line in lines if "=" in line and " =" not in line}
     assert names <= known

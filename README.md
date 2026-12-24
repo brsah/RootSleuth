@@ -140,7 +140,15 @@ gcloud compute ssh rootsleuth --zone=us-central1-a -- -L 8501:localhost:8501 -L 
 
 > **Do not open ports 8000 or 8501 in the firewall.** The API has no login, so anyone could use your model or spend your API credits. All ports listen on localhost only.
 
-**5. Connect the live demo** (optional).
+**5. Put the web page online** (optional).
+
+1. Reserve a fixed IP address for the VM, and allow HTTP and HTTPS in the firewall.
+2. Create a free name at [duckdns.org](https://www.duckdns.org) that points to this address.
+3. Set `DEMO_DOMAIN` in `.env`, for example `DEMO_DOMAIN=rootsleuth.duckdns.org`, and run `make up`.
+
+[Caddy](https://caddyserver.com) then serves the page with HTTPS. Only the web page is public. Visitors can run saved scenarios, 20 per 24 hours in total (`DEMO_DAILY_LIMIT`) and at most $0.05 each. Live alerts and reviews are off, also for you. To go back, empty `DEMO_DOMAIN` and run `make up` again.
+
+**6. Connect the live demo** (optional).
 
 ```bash
 git clone --branch 3.2.0 --depth 1 https://github.com/open-telemetry/opentelemetry-demo.git ~/opentelemetry-demo

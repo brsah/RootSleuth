@@ -4,8 +4,11 @@ from __future__ import annotations
 
 import time
 from collections.abc import Iterator
+from concurrent.futures import ThreadPoolExecutor
+from datetime import datetime
 from typing import Any, cast
 
+import httpx
 import pytest
 from fastapi.testclient import TestClient
 
@@ -39,6 +42,9 @@ class MemoryStore:
 
     def recent(self, limit: int) -> list[Investigation]:
         return list(self.items.values())[:limit]
+
+    def started_since(self, moment: datetime) -> int:
+        return len(self.items)
 
     def review(
         self, incident_id: str, decision: Decision, reason: str, hypothesis: Hypothesis | None
@@ -257,3 +263,51 @@ def test_ui_client_reads_errors() -> None:
     transport = httpx.MockTransport(lambda _: httpx.Response(409, json={"detail": "Already done"}))
     with pytest.raises(RuntimeError, match="Already done"):
         ApiClient("http://test", transport).review("i", "accept", "r", 0)
+
+
+# --- Public demo ------------------------------------------------------------------
+
+
+@pytest.fixture
+def public(services: FakeServices, client: TestClient) -> TestClient:
+    services.settings = services.settings.model_copy(update={"demo_daily_limit": 2})
+    return client
+
+
+def test_a_private_server_has_no_demo_limits(client: TestClient) -> None:
+    assert client.get("/demo").json() == {"enabled": False, "left": 0}
+    for _ in range(3):
+        start(client)
+
+
+def test_public_demo_stops_at_the_daily_limit(public: TestClient) -> None:
+    assert public.get("/demo").json() == {"enabled": True, "left": 2}
+
+    def send(_: int) -> int:
+        return public.post("/incidents", json={"scenario": "syn-001"}).status_code
+
+    with ThreadPoolExecutor(5) as pool:  # visitors who click at the same moment
+        assert sorted(pool.map(send, range(5))) == [202, 202, 429, 429, 429]
+    assert public.get("/demo").json()["left"] == 0
+
+
+def test_public_demo_refuses_visitor_text(public: TestClient, services: FakeServices) -> None:
+    assert public.post("/incidents", json=LIVE).status_code == 403
+    incident_id = start(public)
+    assert finished(public, incident_id)["status"] == "done"
+    review = {"decision": "accept", "reason": "looks right"}
+    assert public.post(f"/incidents/{incident_id}/review", json=review).status_code == 403
+    assert services.saved == []
+
+
+def test_an_id_from_the_address_cannot_reach_another_path() -> None:
+    paths: list[bytes] = []
+
+    def answer(request: httpx.Request) -> httpx.Response:
+        paths.append(request.url.raw_path)
+        return httpx.Response(404, json={"detail": "No such incident"})
+
+    api = ApiClient("http://api", httpx.MockTransport(answer))
+    with pytest.raises(RuntimeError, match="No such incident"):
+        api.get("../demo?x=1")
+    assert paths == [b"/incidents/..%2Fdemo%3Fx%3D1"]

@@ -1,4 +1,7 @@
-"""FastAPI app (SPEC.md section 7). Has no login, so keep it on a private address."""
+"""FastAPI app (SPEC.md section 7). Has no login, so keep it on a private address.
+
+`DEMO_DAILY_LIMIT` makes it safe to put the web page in front of it on the internet.
+"""
 
 from __future__ import annotations
 
@@ -6,6 +9,7 @@ import asyncio
 import json
 from collections.abc import AsyncIterator, Callable
 from contextlib import asynccontextmanager
+from datetime import UTC, datetime, timedelta
 from typing import Annotated, Any
 
 from fastapi import Depends, FastAPI, HTTPException, Query, Request
@@ -57,6 +61,11 @@ class IncidentView(Strict):
     error: str | None
 
 
+class DemoStatus(Strict):
+    enabled: bool
+    left: int = Field(description="Investigations that can still start in this 24-hour window")
+
+
 class ReviewRequest(Strict):
     decision: Decision
     reason: str = Field(min_length=1, max_length=2000)
@@ -71,6 +80,12 @@ def _view(item: Investigation) -> IncidentView:
 
 def _sse(event: str, data: dict[str, Any]) -> str:
     return f"event: {event}\ndata: {json.dumps(data, ensure_ascii=False)}\n\n"
+
+
+async def _demo_left(settings: Settings, store: Store) -> int:
+    since = datetime.now(UTC) - timedelta(hours=24)
+    started = await asyncio.to_thread(store.started_since, since)
+    return max(0, settings.demo_daily_limit - started)
 
 
 def _runner(request: Request) -> IncidentRunner:
@@ -111,6 +126,8 @@ def create_app(services: Services | None = None, store: Store | None = None) -> 
         await app.state.runner.close()
         active.close()
 
+    # One at a time, so that simultaneous visitors can't pass the daily limit together.
+    demo_lock = asyncio.Lock()
     app = FastAPI(title="Incident Root-Cause Copilot", lifespan=lifespan)
 
     @app.get("/health")
@@ -135,18 +152,33 @@ def create_app(services: Services | None = None, store: Store | None = None) -> 
         root = services.settings.scenarios_dir
         return [name for split in SPLITS for name in list_scenarios(root, split)]
 
+    @app.get("/demo")
+    async def demo(services: ServicesDep, store: StoreDep) -> DemoStatus:
+        if not services.settings.demo_daily_limit:
+            return DemoStatus(enabled=False, left=0)
+        return DemoStatus(enabled=True, left=await _demo_left(services.settings, store))
+
     @app.post("/incidents", status_code=202)
     async def create(
-        body: IncidentRequest, runner: RunnerDep, services: ServicesDep
+        body: IncidentRequest, runner: RunnerDep, services: ServicesDep, store: StoreDep
     ) -> IncidentCreated:
+        public = services.settings.demo_daily_limit > 0
         alert = body.alert
+        if public and alert is not None:
+            raise HTTPException(403, "The public demo only runs saved scenarios")
         if body.scenario is not None:
             try:
                 alert = await asyncio.to_thread(services.scenario_alert, body.scenario)
             except ScenarioNotFound as exc:
                 raise HTTPException(404, str(exc)) from exc
         assert alert is not None
-        incident_id = await runner.start(alert, body.scenario, body.setup)
+        if not public:
+            incident_id = await runner.start(alert, body.scenario, body.setup)
+        else:
+            async with demo_lock:
+                if not await _demo_left(services.settings, store):
+                    raise HTTPException(429, "Today's demo limit is reached. Open a recent one.")
+                incident_id = await runner.start(alert, body.scenario, body.setup)
         return IncidentCreated(id=incident_id, status="running")
 
     @app.get("/incidents")
@@ -187,8 +219,14 @@ def create_app(services: Services | None = None, store: Store | None = None) -> 
 
     @app.post("/incidents/{incident_id}/review")
     async def review(
-        incident_id: str, body: ReviewRequest, store: StoreDep, runner: RunnerDep
+        incident_id: str,
+        body: ReviewRequest,
+        store: StoreDep,
+        runner: RunnerDep,
+        services: ServicesDep,
     ) -> IncidentView:
+        if services.settings.demo_daily_limit:
+            raise HTTPException(403, "Reviews are off in the public demo")
         item = await asyncio.to_thread(store.get, incident_id)
         if item is None:
             raise HTTPException(404, "No such incident")

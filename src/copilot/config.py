@@ -80,6 +80,10 @@ class Settings(BaseModel):
     confidence_threshold: float = Field(default=0.5, ge=0, le=1)
     max_concurrent_incidents: int = Field(default=2, gt=0)
 
+    # Investigations per 24 hours on a public page. Above 0, visitors can only run saved
+    # scenarios: no live alerts and no reviews.
+    demo_daily_limit: int = Field(default=0, ge=0)
+
     # Time window around the alert, in minutes
     lookback_min: int = Field(default=30, gt=0)
     tail_min: int = Field(default=5, ge=0)

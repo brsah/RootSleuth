@@ -19,6 +19,10 @@ class FakeApi:
     def __init__(self, item: dict[str, Any]) -> None:
         self.item = item
         self.reviews: list[tuple[str, str, int]] = []
+        self.status = {"enabled": False, "left": 0}
+
+    def demo(self) -> dict[str, Any]:
+        return self.status
 
     def scenarios(self) -> list[str]:
         return ["syn-001"]
@@ -100,6 +104,26 @@ def test_report_and_review(api: FakeApi) -> None:
     next(b for b in page.button if b.label == "Reject").click().run()
     assert api.reviews == [("reject", "wrong service", 0)]
     assert "rejected" in page.info[0].value
+
+
+def test_public_demo_offers_only_saved_scenarios(api: FakeApi) -> None:
+    api.status = {"enabled": True, "left": 3}
+    page = open_page()
+    assert not page.exception
+    assert "simulated" in page.info[0].value
+    assert "3 investigations left" in page.info[0].value
+    assert not page.radio
+    assert not page.text_input
+    next(b for b in page.button if b.label == "Investigate").click().run()
+    assert api.started == {"scenario": "syn-001"}
+    report = open_page(incident="i1")
+    assert report.subheader[0].value == "Root cause found"
+    assert not {"Accept", "Reject"} & {b.label for b in report.button}
+
+
+def test_public_demo_without_runs_left(api: FakeApi) -> None:
+    api.status = {"enabled": True, "left": 0}
+    assert next(b for b in open_page().button if b.label == "Investigate").disabled
 
 
 def test_failed_investigation_shows_the_error(api: FakeApi) -> None:

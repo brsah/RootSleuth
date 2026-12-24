@@ -1,6 +1,8 @@
 PROVIDER := $(shell sed -n 's/^LLM_PROVIDER=//p' .env 2>/dev/null)
+DOMAIN := $(shell sed -n 's/^DEMO_DOMAIN=//p' .env 2>/dev/null)
+PUBLIC := $(if $(DOMAIN),-f deploy/docker-compose.public.yml)
 PROFILE := $(if $(filter ollama,$(PROVIDER)),--profile ollama)
-COMPOSE := docker compose --env-file .env $(PROFILE) -f deploy/docker-compose.yml
+COMPOSE := docker compose --env-file .env $(PROFILE) -f deploy/docker-compose.yml $(PUBLIC)
 LIVE := $(COMPOSE) -f deploy/docker-compose.live.yml
 
 .PHONY: help install up up-live model down logs seed doctor doctor-live scenarios test \
@@ -15,14 +17,14 @@ install: ## install Python and all packages
 .env:
 	@echo "Copy .env.example to .env and fill it in first." && exit 1
 
-up: .env ## start services
+up: .env ## start services, on the internet too if .env has DEMO_DOMAIN
 	mkdir -p evals/results && chmod a+rwx evals/results
-	$(COMPOSE) up --build --detach --wait
+	$(COMPOSE) up --build --detach --wait --remove-orphans
 	$(COMPOSE) exec api python -m copilot.cli pull-model
 
 up-live: .env ## start services connected to a running OpenTelemetry Demo
 	mkdir -p evals/results && chmod a+rwx evals/results
-	$(LIVE) up --build --detach --wait
+	$(LIVE) up --build --detach --wait --remove-orphans
 	$(LIVE) exec api python -m copilot.cli pull-model
 
 model: ## download the Ollama model from .env

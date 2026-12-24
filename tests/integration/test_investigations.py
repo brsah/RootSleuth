@@ -10,6 +10,7 @@ import json
 import threading
 from collections.abc import Callable
 from dataclasses import replace
+from datetime import UTC, datetime
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import Any
@@ -245,7 +246,10 @@ def test_alert_to_accepted_review(services: Services) -> None:
 
 def test_store_survives_a_restart(services: Services) -> None:
     store = PostgresStore(services.writer)
+    before = datetime.now(UTC)
     store.create("cut-off", services.scenario_alert("syn-004"))
+    assert store.started_since(before) == 1
+    assert store.started_since(datetime.now(UTC)) == 0
     assert store.fail_interrupted() == 1
     item = store.get("cut-off")
     assert item is not None

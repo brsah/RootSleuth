@@ -16,6 +16,7 @@ OUTCOMES = {
     "no_fault_found": "No fault found",
     "inconclusive": "Inconclusive",
 }
+REPOSITORY = "https://github.com/brsah/RootSleuth"
 
 
 @st.cache_resource
@@ -27,8 +28,24 @@ def words(name: str) -> str:
     return name.replace("_", " ").capitalize()
 
 
-def new_incident(client: ApiClient) -> None:
-    source = st.radio("Source", ["Saved scenario", "Live alert"], horizontal=True)
+def introduce(left: int) -> None:
+    st.write(
+        "An alert fires in an online shop with 15 services. A team of AI agents checks its "
+        "metrics, logs, traces, dependencies and recent changes, then names the most likely "
+        "cause with evidence."
+    )
+    st.info(
+        f"Public demo with simulated incidents. {left} investigations left today. "
+        f"[Code on GitHub]({REPOSITORY})"
+    )
+
+
+def new_incident(client: ApiClient, demo: dict[str, Any]) -> None:
+    if demo["enabled"]:
+        introduce(demo["left"])
+        source = "Saved scenario"
+    else:
+        source = st.radio("Source", ["Saved scenario", "Live alert"], horizontal=True)
     with st.form("new"):
         if source == "Saved scenario":
             scenario = st.selectbox("Scenario", client.scenarios())
@@ -45,7 +62,9 @@ def new_incident(client: ApiClient) -> None:
                     "starts_at": datetime.now(UTC).isoformat(),
                 }
             }
-        started = st.form_submit_button("Investigate", type="primary")
+        started = st.form_submit_button(
+            "Investigate", type="primary", disabled=demo["enabled"] and not demo["left"]
+        )
     if started:
         incident_id = client.start(body)
         follow(client, incident_id)
@@ -64,7 +83,7 @@ def follow(client: ApiClient, incident_id: str) -> None:
                 status.update(label="Investigation finished", state="complete")
 
 
-def show_report(client: ApiClient, incident_id: str) -> None:
+def show_report(client: ApiClient, incident_id: str, demo: dict[str, Any]) -> None:
     item = client.get(incident_id)
     if item["status"] == "running":
         follow(client, incident_id)
@@ -101,7 +120,8 @@ def show_report(client: ApiClient, incident_id: str) -> None:
         f"{stats['step_count']} agent steps, {stats['tokens_used']:,} tokens, "
         f"${stats['cost']:.4f}, {stats['duration_s']:.0f} seconds, model {report['llm']}"
     )
-    review(client, item, report["hypotheses"])
+    if not demo["enabled"]:
+        review(client, item, report["hypotheses"])
 
 
 def review(client: ApiClient, item: dict[str, Any], hypotheses: list[dict[str, Any]]) -> None:
@@ -129,6 +149,7 @@ def main() -> None:
     st.title("RootSleuth")
     client = get_client()
     try:
+        demo = client.demo()
         with st.sidebar:
             if st.button("New investigation", use_container_width=True):
                 st.query_params.clear()
@@ -139,9 +160,9 @@ def main() -> None:
                     st.query_params["incident"] = item["id"]
                     st.rerun()
         if incident_id := st.query_params.get("incident"):
-            show_report(client, incident_id)
+            show_report(client, incident_id, demo)
         else:
-            new_incident(client)
+            new_incident(client, demo)
     except httpx.TransportError:
         st.error("The API can't be reached. Start it with `make up`.")
     except RuntimeError as exc:

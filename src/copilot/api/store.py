@@ -6,7 +6,7 @@ from dataclasses import dataclass
 from datetime import UTC, datetime
 from typing import Literal, Protocol
 
-from sqlalchemy import Engine, insert, select, update
+from sqlalchemy import Engine, func, insert, select, update
 from sqlalchemy.orm import Session
 
 from copilot.state import Alert, Hypothesis, Report
@@ -37,6 +37,8 @@ class Store(Protocol):
     def get(self, incident_id: str) -> Investigation | None: ...
 
     def recent(self, limit: int) -> list[Investigation]: ...
+
+    def started_since(self, moment: datetime) -> int: ...
 
     def review(
         self, incident_id: str, decision: Decision, reason: str, hypothesis: Hypothesis | None
@@ -84,6 +86,11 @@ class PostgresStore:
         query = select(InvestigationRow).order_by(InvestigationRow.created_at.desc()).limit(limit)
         with Session(self._engine) as session:
             return [_to_investigation(row) for row in session.scalars(query)]
+
+    def started_since(self, moment: datetime) -> int:
+        query = select(func.count()).where(InvestigationRow.created_at >= moment)
+        with Session(self._engine) as session:
+            return session.scalar(query) or 0
 
     def review(
         self, incident_id: str, decision: Decision, reason: str, hypothesis: Hypothesis | None

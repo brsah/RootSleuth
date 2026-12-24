@@ -1,0 +1,20 @@
+# Puts the web page on the internet with HTTPS. `make` adds this file when .env has DEMO_DOMAIN.
+# Anyone can open the page, so the API only runs saved scenarios, with a daily limit.
+services:
+  api:
+    environment:
+      DEMO_DAILY_LIMIT: ${DEMO_DAILY_LIMIT:-20}
+      MAX_COST_USD: 0.05
+
+  # Only the web page is reachable from outside. The API and databases stay on localhost.
+  caddy:
+    image: caddy:2.11.9-alpine
+    mem_limit: 128m
+    command: ["caddy", "reverse-proxy", "--from", "${DEMO_DOMAIN:?set it in .env}", "--to", "ui:8501"]
+    ports: ["80:80", "443:443"]
+    volumes: ["caddy-data:/data"]
+    depends_on: [ui]
+    restart: unless-stopped
+
+volumes:
+  caddy-data:

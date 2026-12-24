@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 from collections.abc import Iterable, Iterator
 from typing import Any
+from urllib.parse import quote
 
 import httpx
 
@@ -47,6 +48,11 @@ def describe(event: str, data: dict[str, Any]) -> str | None:
     return None
 
 
+def _path(incident_id: str) -> str:
+    """The id can come from the page's address, so it must not lead to another path."""
+    return f"/incidents/{quote(incident_id, safe='')}"
+
+
 class ApiClient:
     def __init__(self, base_url: str, transport: httpx.BaseTransport | None = None) -> None:
         self._http = httpx.Client(base_url=base_url, timeout=30, transport=transport)
@@ -61,6 +67,9 @@ class ApiClient:
             raise RuntimeError(f"{detail}")
         return response.json()
 
+    def demo(self) -> dict[str, Any]:
+        return dict(self._json("GET", "/demo"))
+
     def scenarios(self) -> list[str]:
         return list(self._json("GET", "/scenarios"))
 
@@ -71,13 +80,13 @@ class ApiClient:
         return str(self._json("POST", "/incidents", json=body)["id"])
 
     def get(self, incident_id: str) -> dict[str, Any]:
-        return dict(self._json("GET", f"/incidents/{incident_id}"))
+        return dict(self._json("GET", _path(incident_id)))
 
     def review(self, incident_id: str, decision: str, reason: str, hypothesis: int) -> None:
         body = {"decision": decision, "reason": reason, "hypothesis": hypothesis}
-        self._json("POST", f"/incidents/{incident_id}/review", json=body)
+        self._json("POST", f"{_path(incident_id)}/review", json=body)
 
     def follow(self, incident_id: str) -> Iterator[Event]:
-        with self._http.stream("GET", f"/incidents/{incident_id}/stream", timeout=None) as response:
+        with self._http.stream("GET", f"{_path(incident_id)}/stream", timeout=None) as response:
             response.raise_for_status()
             yield from parse_sse(response.iter_lines())
