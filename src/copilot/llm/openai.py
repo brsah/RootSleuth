@@ -149,18 +149,20 @@ def _arguments(text: str) -> dict[str, Any]:
 
 
 def _parse(output: list[dict[str, Any]], schema: type[BaseModel]) -> BaseModel | None:
-    """Read the answer. A refusal has no `output_text`, so it gives None."""
-    text = "".join(
-        part["text"]
-        for item in output
-        if item["type"] == "message"
-        for part in item["content"]
-        if part["type"] == "output_text"
-    )
-    try:
-        return schema.model_validate_json(text)
-    except ValidationError:
-        return None
+    """Read the answer. A refusal has no `output_text`, so it gives None.
+
+    The model sometimes sends a broken answer and then a corrected one as a second message.
+    So read each message by itself, the newest first.
+    """
+    for item in reversed(output):
+        if item["type"] != "message":
+            continue
+        text = "".join(part["text"] for part in item["content"] if part["type"] == "output_text")
+        try:
+            return schema.model_validate_json(text)
+        except ValidationError:
+            continue
+    return None
 
 
 def check(settings: Settings, transport: httpx.BaseTransport | None = None) -> str:

@@ -156,6 +156,15 @@ async def test_an_agent_completes_its_tool_loop(alert: Alert) -> None:
     assert runtime.budget.cost > 0
 
 
+@pytest.mark.parametrize("second", ['{"verdicts": []}', '{"verdicts": []} stray'])
+async def test_a_corrected_answer_in_a_second_message(second: str) -> None:
+    """The model sometimes adds stray text to one message and sends the answer twice."""
+    first = '{"verdicts": []} stray' if second.endswith("}") else '{"verdicts": []}'
+    result = await Server(body(says(first), says(second))).llm().complete(**ASK)
+    assert result.parsed is not None
+    assert result.parsed.model_dump() == {"verdicts": []}
+
+
 @pytest.mark.parametrize(
     "reply",
     [
