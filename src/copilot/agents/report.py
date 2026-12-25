@@ -9,6 +9,7 @@ from copilot.state import (
     Hypothesis,
     InvestigationState,
     Outcome,
+    RejectedHypothesis,
     Report,
     RunStats,
     Setup,
@@ -47,6 +48,15 @@ def summarize(outcome: Outcome, hypotheses: list[Hypothesis], services_checked: 
     return "Inconclusive. The evidence is missing, weak or contradictory."
 
 
+def still_rejected(
+    rejected: list[RejectedHypothesis], accepted: list[Hypothesis]
+) -> list[RejectedHypothesis]:
+    """One entry per answer with its latest reason, without answers accepted after a revision."""
+    final = {(h.service, h.fault_type) for h in accepted}
+    latest = {(r.hypothesis.service, r.hypothesis.fault_type): r for r in rejected}
+    return [item for key, item in latest.items() if key not in final]
+
+
 def build_report(rt: Runtime, setup: Setup, state: InvestigationState) -> Report:
     hypotheses = sorted(
         (h for h in state.get("hypotheses", []) if h.evidence_ids),
@@ -55,12 +65,13 @@ def build_report(rt: Runtime, setup: Setup, state: InvestigationState) -> Report
     hypotheses = [h for h in hypotheses if h.fault_type != FaultType.NONE][:MAX_HYPOTHESES]
     evidence = state.get("evidence", [])
     outcome = decide_outcome(state, hypotheses, rt.settings.confidence_threshold)
-    cited = {i for h in hypotheses for i in h.evidence_ids}
+    rejected = still_rejected(state.get("rejected", []), hypotheses)
+    cited = {i for h in [*hypotheses, *(r.hypothesis for r in rejected)] for i in h.evidence_ids}
     gaps = list({(g.source, g.message): g for g in state.get("errors", [])}.values())
     cap = state.get("cap_reached")
     if cap:
         gaps.append(Gap(source="caps", message=f"Stopped early: the {cap} cap was reached"))
-    shown = [e for e in evidence if e.id in cited] if hypotheses else evidence[:10]
+    shown = [e for e in evidence if e.id in cited] if cited else evidence[:10]
     return Report(
         incident_id=rt.incident_id,
         setup=setup,
@@ -69,6 +80,7 @@ def build_report(rt: Runtime, setup: Setup, state: InvestigationState) -> Report
         summary=summarize(outcome, hypotheses, len(evidence)),
         hypotheses=hypotheses,
         evidence=shown,
+        rejected=rejected,
         gaps=gaps,
         partial=bool(gaps),
         cap_reached=cap,

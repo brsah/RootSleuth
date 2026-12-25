@@ -246,7 +246,18 @@ def show_report(client: ApiClient, item: dict[str, Any]) -> None:
                 st.text(f"[{evidence_id}] {evidence.get(evidence_id, '')}")
             st.caption("Suggested next step")
             st.text(hypothesis["next_step"])
-    if not report["hypotheses"] and evidence:
+    if rejected := report.get("rejected"):
+        with st.expander("Answers the reviewing agent rejected", expanded=not report["hypotheses"]):
+            for entry in rejected:
+                idea = entry["hypothesis"]
+                st.markdown(f"**{words(idea['fault_type'])} in {idea['service']}**")
+                st.text(idea["cause"])
+                st.caption("Why it was rejected")
+                st.text(entry["reason"])
+                st.caption("Evidence it cited")
+                for evidence_id in idea["evidence_ids"]:
+                    st.text(f"[{evidence_id}] {evidence.get(evidence_id, '')}")
+    elif not report["hypotheses"] and evidence:
         with st.expander("Evidence checked"):
             for evidence_id, summary in evidence.items():
                 st.text(f"[{evidence_id}] {summary}")

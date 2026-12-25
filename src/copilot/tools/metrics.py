@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import math
 import statistics
 from dataclasses import dataclass
 from datetime import datetime, timedelta
@@ -30,6 +31,12 @@ MIN_CHANGE = {
     "cpu_pct": 10.0,
     "db_connections": 5.0,
 }
+# Below this, one failed request can make a whole minute look broken, so failures are counted.
+QUIET_REQUESTS_PER_MIN = 30.0
+# Requests needed after the start before a quiet service counts as failing.
+MIN_REQUESTS = 5.0
+# How much better "healthy, then failing" must fit than "the same all along" (log likelihood).
+MIN_GAIN = 6.0
 
 
 @dataclass(frozen=True)
@@ -73,6 +80,58 @@ def analyse(metric: str, baseline: Series, incident: Series) -> Analysis:
     )
 
 
+@dataclass(frozen=True)
+class _Minute:
+    at: datetime
+    failed: float
+    requests: float
+
+
+def _fit(failed: float, requests: float) -> float:
+    """Log likelihood of this many failures if every request fails with the same chance."""
+    if requests <= 0:
+        return 0.0
+    rate = min(max(failed / requests, 1e-4), 1 - 1e-4)
+    return failed * math.log(rate) + (requests - failed) * math.log(1 - rate)
+
+
+def analyse_quiet_errors(baseline: Series, incident: Series, requests: Series) -> Analysis:
+    """Error rate of a service with few requests, weighing each minute by its requests.
+
+    The start is the minute that best splits the requests into a healthy and a failing part.
+    """
+    per_minute = {t: v * 60 for t, v in requests}
+    minutes = [
+        _Minute(t, min(v, 1.0) * per_minute.get(t, 0.0), per_minute.get(t, 0.0))
+        for t, v in [*baseline, *incident]
+    ]
+    total = sum(m.requests for m in minutes)
+    all_failed = sum(m.failed for m in minutes)
+    unchanged = _fit(all_failed, total)
+    before = failed_before = 0.0
+    best, onset = MIN_GAIN, None
+    healthy = peak = all_failed / total if total else 0.0
+    for minute in minutes:
+        after, failed_after = total - before, all_failed - failed_before
+        if minute.at >= incident[0][0] and minute.failed > 0 and after >= MIN_REQUESTS:
+            usual = failed_before / before if before else 0.0
+            now = failed_after / after
+            gain = _fit(failed_before, before) + _fit(failed_after, after) - unchanged
+            if now > usual + MIN_CHANGE["error_rate"] and gain > best:
+                best, onset, healthy, peak = gain, minute.at, usual, now
+        before += minute.requests
+        failed_before += minute.failed
+    margin = max(0.25 * healthy, MIN_CHANGE["error_rate"])
+    return Analysis(
+        baseline=healthy,
+        peak=peak,
+        last=incident[-1][1],
+        onset=onset,
+        score=abs(peak - healthy) / margin,
+        steady_climb=False,
+    )
+
+
 def _climbs(values: list[float], margin: float) -> bool:
     """True for a gradual rise through the window, as a leak shows, not a sudden jump."""
     if len(values) < 8 or values[-1] - values[0] < margin:
@@ -103,13 +162,25 @@ def metric_item(ctx: ToolContext, service: str, metric: str, minutes: int) -> To
     incident = [(t, v) for t, v in series if t >= start]
     if not incident:
         return None
-    result = analyse(metric, [(t, v) for t, v in series if t < window.start], incident)
+    baseline = [(t, v) for t, v in series if t < window.start]
+    summary_note = ""
+    requests = (
+        ctx.metrics.query(service, "request_rate", window.baseline_start, window.end)
+        if metric == "error_rate"
+        else []
+    )
+    per_minute = statistics.fmean(v for _, v in requests) * 60 if requests else math.inf
+    if per_minute < QUIET_REQUESTS_PER_MIN:
+        result = analyse_quiet_errors(baseline, incident, requests)
+        summary_note = f" (only about {per_minute:.0f} requests a minute, so times are approximate)"
+    else:
+        result = analyse(metric, baseline, incident)
     step = max(1, -(-len(incident) // MAX_POINTS))
     return ToolItem(
         evidence=Evidence(
             id=f"metric/{service}/{metric}/{minutes}",
             source="metrics",
-            summary=_describe(service, metric, result),
+            summary=_describe(service, metric, result) + summary_note,
             reference={"service": service, "metric": metric, "window_minutes": minutes},
         ),
         data={

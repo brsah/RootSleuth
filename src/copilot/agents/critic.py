@@ -3,10 +3,10 @@
 from __future__ import annotations
 
 from collections.abc import Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 from copilot.agents.base import Runtime, ToolRun, alert_context, context_message, run_with_tools
-from copilot.state import Alert, CriticReview, Evidence, Hypothesis
+from copilot.state import Alert, CriticReview, Evidence, Hypothesis, RejectedHypothesis
 
 
 def check_citations(
@@ -29,6 +29,7 @@ class CriticResult:
     supported: list[Hypothesis]
     feedback: list[str]
     run: ToolRun[CriticReview]
+    rejected: list[RejectedHypothesis] = field(default_factory=list)
 
 
 async def run(
@@ -49,7 +50,7 @@ async def run(
     if run_.answer is None:
         return CriticResult(kept, feedback, run_)  # the caller reports the gap
     verdicts = {v.hypothesis: v for v in run_.answer.verdicts}
-    supported = []
+    supported, rejected = [], []
     for index, hypothesis in enumerate(kept):
         verdict = verdicts.get(index)
         if verdict and verdict.supported:
@@ -57,4 +58,5 @@ async def run(
         else:
             reason = verdict.reason if verdict else "the critic gave no verdict"
             feedback.append(f"{hypothesis.service}/{hypothesis.fault_type}: {reason}")
-    return CriticResult(supported, feedback, run_)
+            rejected.append(RejectedHypothesis(hypothesis=hypothesis, reason=reason))
+    return CriticResult(supported, feedback, run_, rejected)
