@@ -124,6 +124,56 @@ def test_get_metric_puts_abnormal_series_first(ctx: ToolContext) -> None:
     assert output.note.startswith("1 of 2")
 
 
+def quiet_service(ctx: ToolContext, requests: float, incident: list[float]) -> ToolContext:
+    """Payment with a few requests a minute, one of which failed long before the incident."""
+    errors = series(ctx.window, 0.0, incident)
+    errors[25] = (errors[25][0], 1.0)
+    rate = [(t, requests / 60) for t, _ in errors]
+    metrics = FakeMetrics({("payment", "error_rate"): errors, ("payment", "request_rate"): rate})
+    return replace(ctx, metrics=metrics)
+
+
+# Minutes without a request show no errors, and one request fails before the real start.
+UNEVEN = [0.0] * 20 + [0.5] + [0.0] * 4 + [0.66, 1.0, 0.0, 1.0, 0.0, 1.0, 1.0, 1.0, 0.8, 0.5, 0.8]
+
+
+def test_the_start_of_errors_is_found_with_few_requests(ctx: ToolContext) -> None:
+    quiet = quiet_service(ctx, 6, UNEVEN)
+    window = ctx.window
+    errors = quiet.metrics.query("payment", "error_rate", window.baseline_start, window.end)
+    found = analyse("error_rate", errors[:35], errors[35:])
+    assert found.onset == ctx.window.start + timedelta(minutes=30)  # five minutes late
+
+    summary = get_metric(quiet, "payment", "error_rate").items[0].evidence.summary
+    assert f"abnormal since {ctx.window.start + timedelta(minutes=25):%H:%M} UTC" in summary
+    assert "only about 6 requests a minute" in summary
+
+
+def test_one_failed_request_is_not_abnormal(ctx: ToolContext) -> None:
+    quiet = quiet_service(ctx, 6, [0.0] * 20 + [0.17] + [0.0] * 15)
+    item = get_metric(quiet, "payment", "error_rate").items[0]
+    assert not item.data["abnormal"]
+
+
+def test_busy_services_keep_the_per_minute_rule(ctx: ToolContext) -> None:
+    busy = quiet_service(ctx, 600, UNEVEN)
+    summary = get_metric(busy, "payment", "error_rate").items[0].evidence.summary
+    assert "requests a minute" not in summary
+
+
+def test_a_recorded_quiet_service_starts_failing_after_its_release(ctx: ToolContext) -> None:
+    folder = ROOT / "scenarios" / "dev" / "otel-001"
+    window = TimeWindow.around(load_alert(folder).starts_at, 30, 5)
+    recorded = replace(
+        ctx, window=window, metrics=OfflineMetrics(folder), traces=OfflineTraces(folder)
+    )
+    summary = get_metric(recorded, "payment", "error_rate").items[0].evidence.summary
+    assert "abnormal since 22:23 UTC" in summary
+    top = get_trace_problems(recorded, "all").items[0].evidence.summary
+    assert top.startswith("payment charge: 11 of 19 calls failed")
+    assert "11 deepest, first at 22:22:56 UTC" in top
+
+
 def test_get_metric_reports_missing_data(ctx: ToolContext) -> None:
     assert get_metric(ctx, "payment", "cpu_pct").items == []
 
@@ -160,8 +210,9 @@ def test_trace_problems_put_the_source_first(ctx: ToolContext) -> None:
         )
     output = get_trace_problems(replace(ctx, traces=FakeTraces(spans)), "all")
     assert output.items[0].evidence.id == "trace/t1/t1-payment"
-    assert "payment op: 3 of 3 calls failed, median 10 ms, 3 deepest: boom" in (
-        output.items[0].evidence.summary
+    assert (
+        "payment op: 3 of 3 calls failed, median 10 ms, 3 deepest, first at 11:55:00 UTC: boom"
+        in (output.items[0].evidence.summary)
     )
     assert "0 deepest" in output.items[1].evidence.summary
 

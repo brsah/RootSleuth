@@ -277,6 +277,16 @@ def test_report_and_review(api: FakeApi) -> None:
     assert not {"Accept", "Reject"} & set(labels(page))
 
 
+def test_an_inconclusive_report_shows_the_rejected_answer(api: FakeApi) -> None:
+    report = api.run["report"]
+    rejected = {"hypothesis": report["hypotheses"][0], "reason": "Checkout failed first."}
+    report |= {"outcome": "inconclusive", "hypotheses": [], "rejected": [rejected]}
+    page = open_page(api, alert="AL-1012")
+    shown = [text.value for text in page.text]
+    assert "Checkout failed first." in shown
+    assert "<script>x</script> **bold**" in shown  # shown as plain text
+
+
 def test_failed_investigation_shows_the_error(api: FakeApi) -> None:
     api.run |= {"status": "failed", "report": None, "error": "It stopped."}
     assert open_page(api, alert="AL-1012").error[0].value == "It stopped."

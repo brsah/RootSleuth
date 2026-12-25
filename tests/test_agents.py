@@ -134,6 +134,7 @@ async def test_rejected_answer_is_revised(
     )
     report, _ = await run_team(llm, alert, window)
     assert report.hypotheses == [better]
+    assert [r.hypothesis for r in report.rejected] == [hypothesis]
     assert report.stats.revision_count == 1
     feedback = json.loads(llm.requests["supervisor"][2]["messages"][0]["content"])
     assert feedback["critic_feedback"] == ["payment/bad_deployment: why"]
@@ -150,6 +151,18 @@ async def test_at_most_two_revisions(
     assert len(llm.requests["critic"]) == 3
     assert report.hypotheses == []
     assert report.outcome == Outcome.INCONCLUSIVE
+    # The rejected answer is kept once, with the reason and the evidence it cited.
+    assert [(r.hypothesis, r.reason) for r in report.rejected] == [(hypothesis, "why")]
+    assert {e.id for e in report.evidence} == set(hypothesis.evidence_ids)
+
+
+async def test_an_answer_accepted_later_is_not_listed_as_rejected(
+    alert: Alert, window: TimeWindow, hypothesis: Hypothesis
+) -> None:
+    steps = [answer(INVESTIGATE), answer(conclude(hypothesis)), answer(conclude(hypothesis))]
+    llm = FakeLLM(team(steps, [answer(review(False)), answer(review(True))]))
+    report, _ = await run_team(llm, alert, window)
+    assert (report.hypotheses, report.rejected) == ([hypothesis], [])
 
 
 async def test_hypotheses_without_real_evidence_are_rejected_without_an_llm_call(

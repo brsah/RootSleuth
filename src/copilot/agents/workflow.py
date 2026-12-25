@@ -111,7 +111,11 @@ def _critic(rt: Runtime) -> Node:
         revisions = state.get("revision_count", 0)
         can_revise = revisions < rt.settings.max_revisions and rt.budget.steps_left >= 2
         rt.emit("review", {"supported": len(result.supported), "feedback": result.feedback})
-        update: Update = {**_counters(rt), "errors": result.run.gaps}
+        update: Update = {
+            **_counters(rt),
+            "errors": result.run.gaps,
+            "rejected": result.rejected,
+        }
         if result.run.cap:
             # The review did not finish, so keep only what the citation check allows.
             return update | {
@@ -205,6 +209,7 @@ async def investigate(rt: Runtime, setup: Setup, alert: Alert, window: TimeWindo
         "errors": [],
         "hypotheses": [],
         "critic_feedback": [],
+        "rejected": [],
         "revision_count": 0,
         "started_at": datetime.now(UTC),
     }

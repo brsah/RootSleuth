@@ -144,6 +144,7 @@ def get_trace_problems(ctx: ToolContext, service: str, window: int = 30) -> Tool
         deepest = sum(1 for s in members if (s.trace_id, s.span_id) not in parents)
         typical = statistics.median(s.duration_ms for s in members)
         sample = next((s for s in members if s.message), members[0])
+        first = min(s.start for s in members)
         detail = f": {shorten(sample.message, 200)}" if sample.message else ""
         items.append(
             ToolItem(
@@ -152,7 +153,8 @@ def get_trace_problems(ctx: ToolContext, service: str, window: int = 30) -> Tool
                     source="topology",
                     summary=(
                         f"{owner} {operation}: {len(members)} of {total} calls {kind}, "
-                        f"median {typical:.0f} ms, {deepest} deepest{detail}"
+                        f"median {typical:.0f} ms, {deepest} deepest, "
+                        f"first at {first:%H:%M:%S} UTC{detail}"
                     ),
                     reference={"trace_id": sample.trace_id, "service": owner},
                 ),

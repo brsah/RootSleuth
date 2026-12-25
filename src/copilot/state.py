@@ -131,6 +131,13 @@ class CriticReview(Strict):
     verdicts: list[Verdict]
 
 
+class RejectedHypothesis(Strict):
+    """An answer the critic turned down, kept so people can see it."""
+
+    hypothesis: Hypothesis
+    reason: str
+
+
 class Gap(Strict):
     """Something that could not be checked."""
 
@@ -157,6 +164,7 @@ class Report(Strict):
     summary: str
     hypotheses: list[Hypothesis]
     evidence: list[Evidence]
+    rejected: list[RejectedHypothesis] = Field(default_factory=list)
     gaps: list[Gap]
     partial: bool = False
     cap_reached: CapName | None = None
@@ -192,6 +200,7 @@ class InvestigationState(TypedDict, total=False):
     outcome: Outcome | None
     summary: str
     critic_feedback: list[str]
+    rejected: Annotated[list[RejectedHypothesis], operator.add]
     step_count: int
     revision_count: int
     tokens_used: int
