@@ -27,7 +27,7 @@ from copilot.tools.backends import (
 from copilot.tools.base import ToolContext, ToolInputError, shorten
 from copilot.tools.client import Toolbox
 from copilot.tools.evidence import get_evidence
-from copilot.tools.metrics import analyse, get_metric
+from copilot.tools.metrics import analyse, get_metric, metric_item
 from copilot.tools.server import TOOLS, build_server
 from copilot.tools.topology import (
     get_blast_radius,
@@ -122,6 +122,44 @@ def test_get_metric_puts_abnormal_series_first(ctx: ToolContext) -> None:
     ]
     assert "abnormal since 11:30 UTC" in output.items[0].evidence.summary
     assert output.note.startswith("1 of 2")
+
+
+def memory(ctx: ToolContext, incident: list[float]) -> str:
+    points = series(ctx.window, 57.0, incident)
+    points[20] = (points[20][0], 63.0)  # a short spike before the incident
+    metrics = FakeMetrics({("payment", "memory_mb"): points})
+    item = get_metric(replace(ctx, metrics=metrics), "payment", "memory_mb").items[0]
+    assert item.data["abnormal"] == ("abnormal since" in item.evidence.summary)
+    return item.evidence.summary
+
+
+def test_a_slow_leak_in_a_small_service_is_found(ctx: ToolContext) -> None:
+    climb = [57.0] * 6 + [57 + 0.8 * i for i in range(30)]
+    climb[20] -= 3  # garbage collection
+    summary = memory(ctx, climb)
+    assert f"abnormal since {ctx.window.start + timedelta(minutes=14):%H:%M} UTC" in summary
+    assert summary.endswith("climbing steadily")
+
+
+@pytest.mark.parametrize(
+    "incident",
+    [
+        [57 + 0.25 * i for i in range(36)],  # up 15%, as caches do
+        [57.0] * 20 + [85.0] * 3 + [57.0] * 13,  # a spike that goes away
+        [57.0] * 10 + [72.0] * 26,  # one step to a new level
+    ],
+)
+def test_other_memory_changes_are_not_a_slow_leak(ctx: ToolContext, incident: list[float]) -> None:
+    assert "no abnormal change" in memory(ctx, incident)
+
+
+def test_the_recorded_leak_is_found(ctx: ToolContext) -> None:
+    folder = ROOT / "scenarios" / "dev" / "otel-002"
+    window = TimeWindow.around(load_alert(folder).starts_at, 30, 5)
+    recorded = replace(ctx, window=window, metrics=OfflineMetrics(folder))
+    found = metric_item(recorded, "email", "memory_mb", 30)
+    assert found
+    assert "abnormal since 22:06 UTC, climbing steadily" in found.evidence.summary
 
 
 def quiet_service(ctx: ToolContext, requests: float, incident: list[float]) -> ToolContext:
