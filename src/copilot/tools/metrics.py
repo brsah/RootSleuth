@@ -37,6 +37,10 @@ QUIET_REQUESTS_PER_MIN = 30.0
 MIN_REQUESTS = 5.0
 # How much better "healthy, then failing" must fit than "the same all along" (log likelihood).
 MIN_GAIN = 6.0
+# A slow leak in a small service never reaches MIN_CHANGE, so a steady climb counts from here.
+CLIMB_SHARE = 0.2
+CLIMB_MB = 10.0
+CLIMB_POINTS = 20
 
 
 @dataclass(frozen=True)
@@ -77,6 +81,37 @@ def analyse(metric: str, baseline: Series, incident: Series) -> Analysis:
         onset=onset,
         score=abs(peak - mean) / margin,
         steady_climb=_climbs(values, margin),
+    )
+
+
+def find_slow_climb(baseline: Series, incident: Series) -> Analysis | None:
+    """Memory that keeps climbing above anything seen before, although by few megabytes."""
+    if min(len(baseline), len(incident)) < CLIMB_POINTS:
+        return None
+    usual = statistics.median(v for _, v in baseline)
+    highest = max(v for _, v in baseline)
+    values = [v for _, v in incident]
+    size = len(values) // 5
+    # Medians, so a short spike or a small drop after garbage collection doesn't matter.
+    levels = [statistics.median(values[i * size : (i + 1) * size]) for i in range(5)]
+    rises = sum(b > a for a, b in pairwise(levels))
+    margin = max(CLIMB_SHARE * usual, CLIMB_MB)
+    if rises < 3 or levels[-1] <= highest or levels[-1] - usual < margin:
+        return None
+    onset = None
+    for at, value in reversed(incident):
+        if value <= highest:
+            break
+        onset = at
+    if onset is None:
+        return None
+    return Analysis(
+        baseline=usual,
+        peak=max(values),
+        last=values[-1],
+        onset=onset,
+        score=(levels[-1] - usual) / margin,
+        steady_climb=True,
     )
 
 
@@ -175,6 +210,8 @@ def metric_item(ctx: ToolContext, service: str, metric: str, minutes: int) -> To
         summary_note = f" (only about {per_minute:.0f} requests a minute, so times are approximate)"
     else:
         result = analyse(metric, baseline, incident)
+        if metric == "memory_mb" and not result.abnormal:
+            result = find_slow_climb(baseline, incident) or result
     step = max(1, -(-len(incident) // MAX_POINTS))
     return ToolItem(
         evidence=Evidence(
