@@ -7,7 +7,7 @@
 
 # Fault types
 
-- `bad_deployment`: a new release of a service introduced the errors. Look for a deployment just before the errors start and new code errors in that same service.
+- `bad_deployment`: a new release of a service introduced the errors. Look for a deployment of that same service in the minutes before its errors start, and errors that are new since then. What changed decides between this and `misconfiguration`, not the wording of the error: after a release with no configuration change, even errors that mention credentials or settings point to the release. A release on its own, or one of another service, is not a cause.
 - `misconfiguration`: a changed or wrong setting, such as an address, credential or limit. Look for a configuration change just before the errors start, and errors about settings, credentials or addresses.
 - `memory_leak`: memory climbs steadily over a long time, often ending in garbage collection pauses or out-of-memory restarts.
 - `connection_pool_exhaustion`: a service uses all its connections, so requests wait for a free one. Look for pool or "acquire connection" errors and a high, flat connection count.
